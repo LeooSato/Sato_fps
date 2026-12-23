@@ -200,23 +200,82 @@ namespace Sato_fps
             if (!string.IsNullOrEmpty(argumentos) || !caminho.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
             {
                 alvo = Path.Combine(Path.GetTempPath(), "Sato_fps-" + Path.GetFileNameWithoutExtension(caminho) + ".lnk");
-                Type tipo = Type.GetTypeFromProgID("WScript.Shell");
-                object shell = Activator.CreateInstance(tipo);
-                try
-                {
-                    object atalho = tipo.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { alvo });
-                    Type t = atalho.GetType();
-                    t.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, atalho, new object[] { caminho });
-                    t.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, atalho, new object[] { argumentos ?? "" });
-                    t.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, atalho, new object[] { Path.GetDirectoryName(caminho) });
-                    t.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, atalho, null);
-                    Marshal.ReleaseComObject(atalho);
-                }
-                finally { Marshal.ReleaseComObject(shell); }
+                CriaAtalho(alvo, caminho, argumentos, Path.GetDirectoryName(caminho), null, null);
             }
+            PeloExplorer(alvo);
+        }
+
+        // steam://, com.epicgames.launcher:// ou shell:AppsFolder\...
+        public static void AbreEnderecoComoUsuario(string endereco)
+        {
+            if (endereco.StartsWith("steam:", StringComparison.OrdinalIgnoreCase) || endereco.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)) { PeloExplorer(endereco); return; }
+            // os outros tem "?" e "&": vao num .url, do mesmo jeito que os atalhos que os proprios launchers criam
+            string arq = Path.Combine(Path.GetTempPath(), "Sato_fps-abrir.url");
+            File.WriteAllText(arq, "[InternetShortcut]\r\nURL=" + endereco + "\r\n", Encoding.ASCII);
+            PeloExplorer(arq);
+        }
+
+        static void PeloExplorer(string alvo)
+        {
             var psi = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "\"" + alvo + "\"");
             psi.UseShellExecute = false;
             Process.Start(psi).Dispose();
+        }
+
+        [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class ShellLink { }
+
+        [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
+        interface IShellLinkW
+        {
+            void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder arquivo, int tamanho, IntPtr dados, uint opcoes);
+            void GetIDList(out IntPtr lista);
+            void SetIDList(IntPtr lista);
+            void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder texto, int tamanho);
+            void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string texto);
+            void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pasta, int tamanho);
+            void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pasta);
+            void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder argumentos, int tamanho);
+            void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string argumentos);
+            void GetHotkey(out short tecla);
+            void SetHotkey(short tecla);
+            void GetShowCmd(out int modo);
+            void SetShowCmd(int modo);
+            void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder arquivo, int tamanho, out int indice);
+            void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string arquivo, int indice);
+            void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pasta, uint reservado);
+            void Resolve(IntPtr janela, uint opcoes);
+            void SetPath([MarshalAs(UnmanagedType.LPWStr)] string arquivo);
+        }
+
+        public static void CriaAtalho(string arquivo, string alvo, string argumentos, string pasta, string icone, string descricao)
+        {
+            object o = new ShellLink();
+            try
+            {
+                var l = (IShellLinkW)o;
+                l.SetPath(alvo);
+                l.SetArguments(argumentos ?? "");
+                if (pasta != null) l.SetWorkingDirectory(pasta);
+                if (icone != null) l.SetIconLocation(icone, 0);
+                if (descricao != null) l.SetDescription(descricao);
+                ((System.Runtime.InteropServices.ComTypes.IPersistFile)o).Save(arquivo, true);
+            }
+            finally { Marshal.ReleaseComObject(o); }
+        }
+
+        // Para os testes e para saber se um atalho e nosso: { alvo, argumentos }
+        public static string[] LeAtalho(string arquivo)
+        {
+            object o = new ShellLink();
+            try
+            {
+                ((System.Runtime.InteropServices.ComTypes.IPersistFile)o).Load(arquivo, 0);
+                var l = (IShellLinkW)o;
+                var a = new StringBuilder(1024); var b = new StringBuilder(1024);
+                l.GetPath(a, a.Capacity, IntPtr.Zero, 0); l.GetArguments(b, b.Capacity);
+                return new[] { a.ToString(), b.ToString() };
+            }
+            finally { Marshal.ReleaseComObject(o); }
         }
     }
 

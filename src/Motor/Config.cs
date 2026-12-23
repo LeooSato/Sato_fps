@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Sato_fps
 {
@@ -22,6 +23,7 @@ namespace Sato_fps
         public string DriverVisto { get; set; }      // driver da placa na ultima vez: se mudar, a Inicio lembra dos shaders
         public bool Hard { get; set; }               // modo jogo: fecha todos os programas, sem escolher
         public bool HardManterVoz { get; set; }      // modo hard: Discord e TeamSpeak ficam
+        public Dictionary<string, List<string>> HardManter { get; set; }     // modo hard: o que fica aberto em cada jogo
         public bool Atualizar { get; set; }          // procurar versao nova no GitHub (no maximo uma vez por dia)
         public string ConsultaAtualizacao { get; set; }     // dia da ultima consulta
         public string VersaoPulada { get; set; }     // "Pular esta versao"
@@ -29,6 +31,7 @@ namespace Sato_fps
         public Config()
         {
             Manter = new List<string>(); Fechar = new List<string>();
+            HardManter = new Dictionary<string, List<string>>();
             Religar = true; OcEnergia = -1; VozBaixa = true; Atualizar = true;
         }
 
@@ -42,9 +45,24 @@ namespace Sato_fps
                     atual = (Dados.Pasta == null ? null : Dados.LeJson<Config>("config.json")) ?? new Config();
                     if (atual.Manter == null) atual.Manter = new List<string>();
                     if (atual.Fechar == null) atual.Fechar = new List<string>();
+                    if (atual.HardManter == null) atual.HardManter = new Dictionary<string, List<string>>();
                 }
                 return atual;
             }
+        }
+
+        // Programas que ficam abertos no modo hard deste jogo
+        public List<string> ManterNo(string jogo)
+        {
+            List<string> l;
+            return HardManter.TryGetValue(jogo ?? "", out l) && l != null ? l : new List<string>();
+        }
+
+        public void DefineManter(string jogo, string programa, bool manter)
+        {
+            var l = ManterNo(jogo).Where(n => !string.Equals(n, programa, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (manter) l.Add(programa);
+            if (l.Count == 0) HardManter.Remove(jogo ?? ""); else HardManter[jogo ?? ""] = l;
         }
 
         public static void Salva()

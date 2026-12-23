@@ -13,7 +13,7 @@ namespace Sato_fps
 {
     public class Candidato
     {
-        public string Nome, Descricao, Motivo;
+        public string Nome, Descricao, Motivo, Caminho;
         public int Quantos;
         public long MemoriaMB;
         public bool Fechar, SempreFecha;
@@ -94,7 +94,9 @@ namespace Sato_fps
             "MpDefender*", "DefenderSessionHelper", "MpCopyAccelerator", "MsSense*", "SenseNdr", "SecHealthUI",
             "smartscreen", "SgrmBroker", "spoolsv", "LsaIso",
             "nvcontainer", "NVDisplay.Container", "atiesrxx", "atieclxx", "igfxEM",
-            "TextInputHost", "StartMenuExperienceHost", "ShellExperienceHost", "SearchHost", "Widgets", "dllhost" };
+            "TextInputHost", "StartMenuExperienceHost", "ShellExperienceHost", "SearchHost", "Widgets", "dllhost",
+            // teclado do Windows e winget: voltam sozinhos na hora, fechar nao adianta
+            "TabTip", "TabTip32", "WindowsPackageManagerServer" };
 
         public static bool Bate(string nome, IEnumerable<string> padroes)
         {
@@ -155,7 +157,7 @@ namespace Sato_fps
                         {
                             c = new Candidato();
                             c.Nome = nome; c.SempreFecha = sempre;
-                            c.Descricao = Descricao(caminho, nome);
+                            c.Descricao = Descricao(caminho, nome); c.Caminho = caminho;
                             grupos[nome] = c;
                         }
                         c.Quantos++;
@@ -245,10 +247,10 @@ namespace Sato_fps
         public static Resultado Inicia(Jogo jogo, Config cfg, List<Candidato> escolha, Action<string> progresso, bool abrirJogo)
         {
             if (!Sistema.EhAdmin) return Resultado.Falha("Abra o Sato_fps como administrador para usar o modo jogo.");
-            Cs2Info cs = null; ValorantInfo va = null;
-            if (jogo == Jogo.Cs2) cs = Cs2Config.Acha(); else va = Valorant.Acha();
-            if (abrirJogo && jogo == Jogo.Cs2 && !cs.Instalado) return Resultado.Falha("Não achei o CS2 instalado.");
-            if (abrirJogo && jogo == Jogo.Valorant && (!va.Instalado || va.RiotClient == null)) return Resultado.Falha("Não achei o Valorant ou o Riot Client instalados.");
+            Cs2Info cs = jogo == Jogo.Cs2 ? Cs2Config.Acha() : null;
+            string riot = jogo.ClienteRiot();
+            if (abrirJogo && !jogo.Instalado()) return Resultado.Falha("Não achei o " + jogo.Nome + " instalado.");
+            if (abrirJogo && jogo.ProdutoRiot != null && riot == null) return Resultado.Falha("Não achei o Riot Client.");
             var resumo = new List<string>();
             var sessao = new Sessao();
             sessao.Inicio = DateTime.Now.ToString("o");
@@ -275,7 +277,7 @@ namespace Sato_fps
             progresso("Fechando programas...");
             var fechar = escolha.Where(c => VaiFechar(c, cfg) && !Bate(c.Nome, jogo.Travados)).ToList();
             int forcados = FechaProgramas(fechar);
-            resumo.Add(fechar.Count + " programas fechados" + (cfg.Hard ? " (modo hard)" : "") + (forcados > 0 ? " (" + forcados + " à força)" : ""));
+            resumo.Add(fechar.Count + " programas fechados" + (cfg.Hard ? " (modo hard)" : "") + (forcados > 0 ? ", " + forcados + " à força" : ""));
 
             // Overclock depois de fechar o painel da AMD, que poderia desfazer
             if (cfg.Oc)
@@ -299,7 +301,7 @@ namespace Sato_fps
             }
 
             string url = "steam://rungameid/730";
-            if (cfg.Medir)
+            if (cfg.Medir && !jogo.AnotaSozinho)
             {
                 if (jogo.Rodando()) resumo.Add("o " + jogo.Nome + " já estava aberto: não dá para medir desta vez");
                 else if (jogo.MedeComLog)
@@ -322,7 +324,7 @@ namespace Sato_fps
             progresso("Abrindo o " + jogo.Nome + "...");
             // como a pessoa, nao como administrador: a Steam e o Riot Client nao devem abrir elevados
             if (jogo == Jogo.Cs2) Process.Start(new ProcessStartInfo("explorer.exe", url) { UseShellExecute = false });
-            else Sistema.AbreComoUsuario(va.RiotClient, "--launch-product=valorant --launch-patchline=live");
+            else Sistema.AbreComoUsuario(riot, "--launch-product=" + jogo.ProdutoRiot + " --launch-patchline=live");
             var vigia = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--vigia");
             vigia.UseShellExecute = false; vigia.CreateNoWindow = true;
             Process.Start(vigia);
@@ -332,29 +334,54 @@ namespace Sato_fps
 
         static void Salva(Sessao s) { Dados.GravaJson("sessao.json", s); }
 
-        // Primeiro "pelo X" (o programa pode salvar e sair); quem nao fechar em 5 s, fecha a forca.
-        // Devolve quantos precisaram ser fechados a forca.
+        class Fechando { public Process P; public int Programa; public bool Janela; public DateTime SemJanela = DateTime.MaxValue; }
+
+        // Primeiro "pelo X" (o programa pode salvar e sair). So quem tem janela ganha ate 5 s; quem foi para perto
+        // do relogio, 1,5 s. Depois encerra o resto, inclusive o que roda sem janela.
+        // Devolve quantos PROGRAMAS com janela nao fecharam sozinhos.
         public static int FechaProgramas(List<Candidato> fechar)
         {
-            var processos = new List<Process>();
-            foreach (Candidato c in fechar)
-                foreach (int pid in c.Pids)
+            var lista = new List<Fechando>();
+            for (int i = 0; i < fechar.Count; i++)
+                foreach (int pid in fechar[i].Pids)
                 {
-                    try { processos.Add(Process.GetProcessById(pid)); } catch { }
+                    try { lista.Add(new Fechando { P = Process.GetProcessById(pid), Programa = i }); } catch { }
                 }
-            foreach (Process p in processos)
+            foreach (Fechando f in lista)
             {
-                try { if (p.MainWindowHandle != IntPtr.Zero) p.CloseMainWindow(); } catch { }
+                try { if (f.P.MainWindowHandle != IntPtr.Zero) f.Janela = f.P.CloseMainWindow(); } catch { }
             }
             var prazo = DateTime.Now.AddSeconds(5);
-            while (DateTime.Now < prazo && processos.Any(p => { try { return !p.HasExited; } catch { return false; } })) Thread.Sleep(250);
-            int forcados = 0;
-            foreach (Process p in processos)
+            while (DateTime.Now < prazo && lista.Any(f => f.Janela && Esperar(f))) Thread.Sleep(100);
+            var forcados = new HashSet<int>();
+            foreach (Fechando f in lista)
             {
-                try { if (!p.HasExited) { p.Kill(); forcados++; } } catch { }
-                p.Dispose();
+                try
+                {
+                    if (!f.P.HasExited)
+                    {
+                        f.P.Refresh();
+                        if (f.Janela && f.P.MainWindowHandle != IntPtr.Zero) forcados.Add(f.Programa);
+                        f.P.Kill();
+                    }
+                }
+                catch { }
+                f.P.Dispose();
             }
-            return forcados;
+            return forcados.Count;
+        }
+
+        static bool Esperar(Fechando f)
+        {
+            try
+            {
+                if (f.P.HasExited) return false;
+                f.P.Refresh();
+                if (f.P.MainWindowHandle != IntPtr.Zero) { f.SemJanela = DateTime.MaxValue; return true; }
+                if (f.SemJanela == DateTime.MaxValue) f.SemJanela = DateTime.Now;
+                return (DateTime.Now - f.SemJanela).TotalSeconds < 1.5;
+            }
+            catch { return false; }
         }
 
         // ---- vigia: roda escondido enquanto o jogo esta aberto ----
@@ -380,11 +407,19 @@ namespace Sato_fps
             try
             {
                 var limite = DateTime.Now.AddMinutes(15);     // a Steam ou o Riot Client podem atualizar o jogo antes
-                while (!jogo.Rodando() && DateTime.Now < limite) Thread.Sleep(2000);
+                while (!jogo.Aberto() && DateTime.Now < limite) Thread.Sleep(2000);
+                int fechado = 0;
                 while (true)
                 {
                     int pid = jogo.Pid();
-                    if (pid == 0) break;
+                    if (pid == 0 && !jogo.Aberto())
+                    {
+                        // o cliente do LoL some por alguns segundos quando se atualiza ou volta de uma partida
+                        if (jogo.Cliente == null || ++fechado > 15) break;
+                        Thread.Sleep(1000);
+                        continue;
+                    }
+                    fechado = 0;
                     if (medidor != null)
                     {
                         if (medidor.Alvo != pid) medidor.MudaAlvo(pid);
@@ -392,7 +427,7 @@ namespace Sato_fps
                         medidor.Contagem();
                     }
                     if (passo % 30 == 0) { Repara(sessao, voltas); if (sessao.VozBaixa) BaixaVoz(baixados); }   // a cada 30 s
-                    if (medirUso && passo % 5 == 0) { int u = UsoGpu(pid); if (u >= 0) usos.Add(u); }
+                    if (medirUso && pid != 0 && passo % 5 == 0) { int u = UsoGpu(pid); if (u >= 0) usos.Add(u); }
                     passo++;
                     Thread.Sleep(1000);
                 }

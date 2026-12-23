@@ -24,32 +24,15 @@ namespace Sato_fps
             else { falhas++; Console.WriteLine("  FALHOU: " + nome); }
         }
 
-        static readonly KeyValuePair<string, Action>[] Lista = {
-            T("registro: texto e numeros", TesteRegistro),
-            T("cada ajuste do catalogo: aplicar, aplicar de novo, desfazer", TesteCatalogo),
-            T("valores que ja existiam voltam iguais", TesteValoresExistentes),
-            T("Windows 10: apps em segundo plano", TesteWindows10),
-            T("DirectXUserGlobalSettings junta sem apagar", TesteDirectX),
-            T("inicializacao (StartupApproved)", TesteInicializacao),
-            T("efeitos visuais e perfis", TesteEfeitos),
-            T("desfazer tudo", TesteDesfazerTudo),
-            T("cs2_video.txt numa copia", TesteCs2Video),
-            T("leitura do log de FPS", TesteLogFps),
-            T("overclock: recusa fora do limite e desfaz", TesteOc),
-            T("modo jogo: curingas e caminhos", TesteModoJogo),
-            T("limpeza so apaga o que e velho e nao segue atalho de pasta", TesteLimpeza),
-            T("Valorant: .ini numa copia (BOM, CRLF, secoes)", TesteValorantIni),
-            T("Discord: settings.json numa copia", TesteDiscord),
-            T("medidor de FPS: media, 1% low e pausas", TesteCalculoFps),
-            T("medicoes por jogo e planilha antiga", TesteMedicoesPorJogo),
-            T("modo jogo do Valorant: o que nunca fecha", TesteModoJogoValorant),
-            T("limpeza nova: lista, padroes e programa aberto", TesteLimpezaNova),
-            T("hibernacao: desligar e desfazer", TesteHibernacao),
-            T("modo hard: pasta do jogo, launcher e o que fica", TesteModoHard),
-            T("atualizacao: assinatura e download", TesteAtualizacao),
-            T("atualizacao: troca do .exe e volta para a antiga", TesteTroca) };
+        // Todo metodo com [Teste("nome")] entra sozinho na lista, em qualquer arquivo da pasta testes
+        [AttributeUsage(AttributeTargets.Method)]
+        class TesteAttribute : Attribute { public readonly string Nome; public TesteAttribute(string nome) { Nome = nome; } }
 
-        static KeyValuePair<string, Action> T(string nome, Action teste) { return new KeyValuePair<string, Action>(nome, teste); }
+        static readonly KeyValuePair<string, Action>[] Lista =
+            typeof(Testes).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+                .Where(m => m.IsDefined(typeof(TesteAttribute), false)).OrderBy(m => m.MetadataToken)
+                .Select(m => new KeyValuePair<string, Action>(((TesteAttribute)m.GetCustomAttributes(typeof(TesteAttribute), false)[0]).Nome, (Action)Delegate.CreateDelegate(typeof(Action), m)))
+                .ToArray();
 
         // Sem argumentos: divide os testes em processos que rodam ao mesmo tempo (cada um com a sua
         // pasta e a sua chave de registro) e junta o resultado. --parte 0/4 roda so uma das partes.
@@ -167,6 +150,7 @@ namespace Sato_fps
             return false;
         }
 
+        [Teste("registro: texto e numeros")]
         static void TesteRegistro()
         {
             Registro.Grava(Raiz.HKLM, @"X\Y", "d", unchecked((int)0xFFFFFFFF), RegistryValueKind.DWord);
@@ -180,6 +164,7 @@ namespace Sato_fps
             Registry.CurrentUser.DeleteSubKeyTree(RaizTeste + @"\HKLM\X");
         }
 
+        [Teste("cada ajuste do catalogo: aplicar, aplicar de novo, desfazer")]
         static void TesteCatalogo()
         {
             foreach (Ajuste a in Catalogo.Todos())
@@ -209,6 +194,7 @@ namespace Sato_fps
         static readonly Random sorte = new Random(7);
 
         // Coloca valores aleatorios onde os ajustes mexem e confere que voltam exatamente
+        [Teste("valores que ja existiam voltam iguais")]
         static void TesteValoresExistentes()
         {
             foreach (Ajuste a in Catalogo.Todos())
@@ -229,6 +215,7 @@ namespace Sato_fps
             }
         }
 
+        [Teste("Windows 10: apps em segundo plano")]
         static void TesteWindows10()
         {
             Sistema.Build = 19045;
@@ -243,6 +230,7 @@ namespace Sato_fps
             Catalogo.Recarrega();
         }
 
+        [Teste("DirectXUserGlobalSettings junta sem apagar")]
         static void TesteDirectX()
         {
             const string k = @"Software\Microsoft\DirectX\UserGpuPreferences";
@@ -257,6 +245,7 @@ namespace Sato_fps
             Registro.Apaga(Raiz.HKCU, k, "DirectXUserGlobalSettings");
         }
 
+        [Teste("inicializacao (StartupApproved)")]
         static void TesteInicializacao()
         {
             const string run = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -292,6 +281,7 @@ namespace Sato_fps
             Registro.Apaga(Raiz.HKCU, aprov, "AppTeste");
         }
 
+        [Teste("efeitos visuais e perfis")]
         static void TesteEfeitos()
         {
             var inicial = Efeitos.Atual();
@@ -310,6 +300,7 @@ namespace Sato_fps
             Confere(Igual(antes, Retrato(), "efeitos"), "efeitos: tudo igual a antes");
         }
 
+        [Teste("desfazer tudo")]
         static void TesteDesfazerTudo()
         {
             var antes = Retrato();
@@ -326,6 +317,7 @@ namespace Sato_fps
             Confere(Backup.Pendentes().Any(p => p.Id == "nagle"), "desfazer tudo: avisa que precisa reiniciar");
         }
 
+        [Teste("cs2_video.txt numa copia")]
         static void TesteCs2Video()
         {
             if (Cs2Config.Rodando()) { Console.WriteLine("    (CS2 aberto: teste do arquivo pulado)"); return; }
@@ -346,6 +338,7 @@ namespace Sato_fps
             Confere(Cs2Config.ModoTela(new Dictionary<string, string> { { "setting.fullscreen", "1" }, { "setting.coop_fullscreen", "1" } }) == "Tela cheia em janela", "cs2: tela cheia em janela");
         }
 
+        [Teste("leitura do log de FPS")]
         static void TesteLogFps()
         {
             string log = Path.Combine(pasta, "medicao-fps.log");
@@ -363,6 +356,7 @@ namespace Sato_fps
             Confere(Medicao.LeLog(Path.Combine(pasta, "nao-existe.log")).Count == 0, "FPS: sem arquivo, sem medida");
         }
 
+        [Teste("overclock: recusa fora do limite e desfaz")]
         static void TesteOc()
         {
             var limites = new Dictionary<int, int[]>();
@@ -383,6 +377,7 @@ namespace Sato_fps
             GpuAmd.Simula(null);
         }
 
+        [Teste("modo jogo: curingas e caminhos")]
         static void TesteModoJogo()
         {
             Confere(ModoJogo.Bate("postgresql-x64-16", new[] { "postgresql*" }), "curinga no fim");
@@ -397,6 +392,7 @@ namespace Sato_fps
             Confere(alvos.Contains("DiagTrack") && alvos.Contains("WSearch") && !alvos.Contains("SysMain"), "modo jogo: para só o que está rodando e está na lista");
         }
 
+        [Teste("limpeza so apaga o que e velho e nao segue atalho de pasta")]
         static void TesteLimpeza()
         {
             string raiz = Path.Combine(pasta, "limpeza"), fora = Path.Combine(pasta, "fora");
@@ -419,6 +415,7 @@ namespace Sato_fps
             Confere(arquivos == 2, "limpeza: contou 2 arquivos (" + arquivos + ")");
             Confere(Limpeza.Tamanho(1536) == "2 KB" && Limpeza.Tamanho(5L << 30) == "5,0 GB" || Limpeza.Tamanho(5L << 30) == "5.0 GB", "limpeza: tamanho legível");
         }
+        [Teste("Valorant: .ini numa copia (BOM, CRLF, secoes)")]
         static void TesteValorantIni()
         {
             if (Valorant.Rodando()) { Console.WriteLine("    (Valorant aberto: teste pulado)"); return; }
@@ -468,6 +465,7 @@ namespace Sato_fps
             Confere(Valorant.Sim(conta, "EAresBoolSettingName::ImproveClarity") == true && Valorant.Conta(conta, "Bool", "ImproveClarity") == "True", "valorant: lê a conta");
         }
 
+        [Teste("Discord: settings.json numa copia")]
         static void TesteDiscord()
         {
             string appAntes = Discord.PastaApp, dadosAntes = Discord.PastaDados;
@@ -510,6 +508,7 @@ namespace Sato_fps
             finally { Discord.PastaApp = appAntes; Discord.PastaDados = dadosAntes; Discord.NaoMexerNoProcesso = false; }
         }
 
+        [Teste("medidor de FPS: media, 1% low e pausas")]
         static void TesteCalculoFps()
         {
             // 200 FPS (5 ms), com 40 quadros de 20 ms (1,3%), uma pausa de 3 s que fica de fora e eventos fora de ordem
@@ -526,6 +525,10 @@ namespace Sato_fps
             Confere(r != null && Math.Abs(r.Segundos - 15.59) < 0.001, "FPS: tempo sem a pausa");
             Confere(r != null && Math.Abs(r.Media - 2998 / 15.59) < 0.01, "FPS: média");
             Confere(r != null && Math.Abs(r.Low1 - 50) < 0.001, "FPS: 1% low pega os quadros lentos");
+            Confere(r != null && Math.Abs(r.Pior1 - 50) < 0.001 && Math.Abs(r.Pior01 - 50) < 0.001, "FPS: média do 1% e do 0,1% piores");
+            Confere(r != null && r.Engasgos == 40 && Math.Abs(r.Engasgo - 800 / 155.9) < 0.01, "FPS: 40 engasgos de 20 ms (" + (r == null ? "" : r.Engasgos + ", " + r.Engasgo.ToString("0.00") + "%") + ")");
+            Confere(MedidorFps.AchaEngasgos(Enumerable.Range(0, 200).Select(i => i == 100 ? 7.5 : 2.5).ToList()).Count == 0, "FPS: 7,5 ms a 400 FPS não conta como engasgo");
+            Confere(MedidorFps.AchaEngasgos(Enumerable.Range(0, 200).Select(i => i < 100 ? 4.0 : 9.0).ToList()).Count == 0, "FPS: cena que ficou mais pesada não é engasgo");
             ResultadoFps r2 = MedidorFps.Calcula(new[] { parte1, parte2 });
             Confere(r2 != null && r2.Quadros == 2998 && Math.Abs(r2.Media - r.Media) < 0.001, "FPS: trechos separados dão o mesmo resultado");
             Medida m = Medicao.De(r);
@@ -537,6 +540,7 @@ namespace Sato_fps
             Confere(Math.Abs(MedidorFps.Calcula(new[] { t }).Low1 - 200) < 0.001, "FPS: menos de 1% lento não derruba o 1% low");
         }
 
+        [Teste("medicoes por jogo e planilha antiga")]
         static void TesteMedicoesPorJogo()
         {
             File.WriteAllText(Medicao.Csv, "Data;Nota;OC;Segundos;FpsMedio;Fps1Low;UsoGPU\r\n01/12/2026 20:00;antiga;;300;250;120;95\r\n", new UTF8Encoding(true));
@@ -550,6 +554,7 @@ namespace Sato_fps
             Confere(Medicao.Historico(10)[0].Jogo == "Jogo, com ponto e vírgula" && Medicao.Historico(10)[0].UsoGpu == "", "medições: nome de jogo com ; e sem GPU");
         }
 
+        [Teste("modo jogo do Valorant: o que nunca fecha")]
         static void TesteModoJogoValorant()
         {
             Confere(Jogo.Busca("VALORANT") == Jogo.Valorant && Jogo.Busca("cs2") == Jogo.Cs2 && Jogo.Busca("x") == null, "jogos: busca pelo id");
@@ -563,6 +568,7 @@ namespace Sato_fps
             Confere(!ModoJogo.Candidatos(cfg, Jogo.Valorant).Any(c => c.Nome.StartsWith("Riot", StringComparison.OrdinalIgnoreCase)), "valorant: Riot Client fora da lista do modo jogo");
             Confere(ModoJogo.Candidatos(cfg, Jogo.Cs2).Any(c => c.Nome == "RiotClientServices"), "cs2: Riot Client aparece para fechar");
         }
+        [Teste("limpeza nova: lista, padroes e programa aberto")]
         static void TesteLimpezaNova()
         {
             var alvos = Limpeza.Alvos();
@@ -609,6 +615,7 @@ namespace Sato_fps
             Confere(r.Ok && !File.Exists(Path.Combine(cache, "x.bin")), "fechado: limpa");
         }
 
+        [Teste("hibernacao: desligar e desfazer")]
         static void TesteHibernacao()
         {
             Hibernacao.Simula(true);
@@ -627,6 +634,7 @@ namespace Sato_fps
             }
             finally { Hibernacao.Simula(null); }
         }
+        [Teste("modo hard: pasta do jogo, launcher e o que fica")]
         static void TesteModoHard()
         {
             string valorant = @"C:\Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe";

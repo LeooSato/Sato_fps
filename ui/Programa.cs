@@ -150,7 +150,9 @@ namespace Sato_fps
             paginas.Add(fps);
             paginas.Add(new PaginaRestaurar());
             paginas.Add(new PaginaAjuda());
-            var p = new Principal(paginas);
+            // o menu mostra os grupos nesta ordem; dentro do grupo vale a ordem em que foram postas aqui
+            string[] grupos = { "Jogar", "Otimizar", "PC" };
+            var p = new Principal(paginas.OrderBy(x => Array.IndexOf(grupos, x.Grupo)).ToList());
 
             string inicial = Valor("--pagina") ?? "inicio";
             if (inicial == "cs2") cs2.MostrarResultado = true;

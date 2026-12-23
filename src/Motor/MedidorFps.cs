@@ -14,7 +14,11 @@ namespace Sato_fps
         public int Quadros;
         public double Segundos;     // tempo contado (sem pausas, carregamentos e alt-tab)
         public double Media;        // FPS medio
-        public double Low1;         // 1% low: FPS do quadro no percentil 99 do tempo de quadro
+        public double Low1;         // 1% low: FPS do quadro no percentil 99 do tempo de quadro (P1)
+        public double Pior1;        // FPS medio do 1% de quadros mais lentos ("1% low average" do CapFrameX)
+        public double Pior01;       // o mesmo com o 0,1% mais lento
+        public double Engasgo;      // % do tempo em quadros que demoraram mais de 2,5 vezes a media dos vizinhos
+        public int Engasgos;        // quantos quadros foram assim
         public long Perdidos;       // eventos que o Windows descartou (se alto, o numero e menos confiavel)
     }
 
@@ -195,14 +199,18 @@ namespace Sato_fps
         public static ResultadoFps Calcula(IEnumerable<List<long>> trechosEm100ns)
         {
             var ms = new List<double>();
+            double tempoEngasgo = 0; int engasgos = 0;
             foreach (List<long> t in trechosEm100ns)
             {
                 t.Sort();       // os eventos de varios processadores podem chegar fora de ordem
+                var q = new List<double>();
                 for (int i = 1; i < t.Count; i++)
                 {
                     double d = (t[i] - t[i - 1]) / 10000.0;
-                    if (d > 0 && d <= 1000) ms.Add(d);
+                    if (d > 0 && d <= 1000) q.Add(d);
                 }
+                foreach (int i in AchaEngasgos(q)) { tempoEngasgo += q[i]; engasgos++; }
+                ms.AddRange(q);
             }
             if (ms.Count < 100) return null;
             double total = ms.Sum();
@@ -213,7 +221,37 @@ namespace Sato_fps
             r.Segundos = total / 1000.0;
             r.Media = ms.Count / r.Segundos;
             r.Low1 = 1000.0 / p99;
+            r.Pior1 = MediaDosPiores(ms, 0.01);
+            r.Pior01 = MediaDosPiores(ms, 0.001);
+            r.Engasgos = engasgos;
+            r.Engasgo = tempoEngasgo / total * 100;
             return r;
+        }
+
+        // 1000 / media dos tempos do pior 1% (ou 0,1%). A lista ja vem em ordem crescente.
+        static double MediaDosPiores(List<double> emOrdem, double fracao)
+        {
+            int n = Math.Max(1, (int)Math.Round(emOrdem.Count * fracao));
+            return 1000.0 / emOrdem.Skip(emOrdem.Count - n).Average();
+        }
+
+        // Quadros que demoraram mais de 2,5 vezes a media dos vizinhos (9 antes e 9 depois) e pelo menos 8 ms:
+        // sem o minimo, a 300 FPS uma variacao que ninguem ve contaria como engasgo.
+        public static List<int> AchaEngasgos(List<double> ms)
+        {
+            var l = new List<int>();
+            const int lado = 9;
+            double soma = 0; int de = 0, ate = 0;       // janela [de, ate)
+            for (int i = 0; i < ms.Count; i++)
+            {
+                while (ate < ms.Count && ate <= i + lado) soma += ms[ate++];
+                while (de < i - lado) soma -= ms[de++];
+                int n = ate - de - 1;
+                if (n < 4) continue;
+                double vizinhos = (soma - ms[i]) / n;
+                if (ms[i] > 8 && ms[i] > 2.5 * vizinhos) l.Add(i);
+            }
+            return l;
         }
 
         public static int PidEmPrimeiroPlano()

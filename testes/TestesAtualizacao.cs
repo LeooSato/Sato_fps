@@ -69,6 +69,7 @@ namespace Sato_fps
 
         static string Erro(Action a) { try { a(); return null; } catch (Exception e) { return Atualizacao.ExplicaErro(e); } }
 
+        [Teste("atualizacao: assinatura e download")]
         static void TesteAtualizacao()
         {
             Confere(Atualizacao.Compara("1.10", "1.9") > 0 && Atualizacao.Compara("2.0", "1.99.99") > 0 && Atualizacao.Compara("1.1", "1.1.0") == 0 && Atualizacao.Compara("1.1", "1.2") < 0, "atualização: compara versões");
@@ -126,6 +127,7 @@ namespace Sato_fps
         }
 
         // Troca do .exe: a "versao nova" e uma copia deste programa de testes. Os casos rodam ao mesmo tempo, cada um na sua pasta.
+        [Teste("atualizacao: troca do .exe e volta para a antiga")]
         static void TesteTroca()
         {
             byte[] novo = File.ReadAllBytes(Process.GetCurrentProcess().MainModule.FileName), velho = Encoding.ASCII.GetBytes("versao antiga");

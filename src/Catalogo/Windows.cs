@@ -47,7 +47,7 @@ namespace Sato_fps
             if (id == Efeitos.IdAjuste) return Efeitos.AjusteAtual();
             if (id == Discord.IdAceleracao) return Discord.AjusteAceleracao();
             if (id == Limpeza.IdHibernacao) return Limpeza.AjusteHibernacao();
-            return Valorant.Busca(id);
+            return Lol.Busca(id) ?? Valorant.Busca(id);
         }
 
         static Ajuste Novo(string id, string titulo, string secao, string icone)

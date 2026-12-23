@@ -12,3 +12,4 @@ icone-original.webp
 *.log
 *.user
 .vs/
+.claude/

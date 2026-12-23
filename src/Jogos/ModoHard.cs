@@ -11,6 +11,9 @@ namespace Sato_fps
     {
         public int Pid;
         public string Processo, Nome, Caminho;
+        public string Id;               // id na Biblioteca (null = jogo que nao esta nela)
+        // onde ficam guardadas as escolhas deste jogo
+        public string Chave { get { return Id ?? Processo; } }
         public int Pontos;              // 60 ou mais: quase certo que e o jogo
         public string Motivo;           // por que parece jogo (para a tela)
         public bool Provavel { get { return Pontos >= 60; } }
@@ -42,7 +45,8 @@ namespace Sato_fps
             new[] { @"\Ubisoft Game Launcher\", "upc", "UbisoftConnect", "UplayWebCore", "UbisoftGameLauncher*" },
             new[] { @"\XboxGames\", "XboxPcApp*", "GamingServices*" },
             new[] { @"\GOG Galaxy\", "GalaxyClient*", "GOG Galaxy*" },
-            new[] { @"\Battle.net\", "Battle.net*", "Agent", "BlizzardError" } };
+            new[] { @"\Battle.net\", "Battle.net*", "Agent", "BlizzardError" },
+            new[] { @"\Rockstar Games\", "SocialClubHelper", "RockstarService", "RockstarErrorHandler", "Launcher", "LauncherPatcher" } };
 
         // Ficam ate no modo hard: sem eles o som some (mesa de som virtual) ou o controle para de funcionar
         static readonly string[] SempreFicam = {
@@ -59,6 +63,25 @@ namespace Sato_fps
                 foreach (string[] l in Launchers)
                     if (caminho.IndexOf(l[0], StringComparison.OrdinalIgnoreCase) >= 0) return l.Skip(1).ToList();
             return TodosLaunchers().ToList();
+        }
+
+        static string[] Do(string marcador) { return Launchers.First(l => l[0].IndexOf(marcador, StringComparison.OrdinalIgnoreCase) >= 0).Skip(1).ToArray(); }
+
+        // Jogo da EA, da Ubisoft ou da Rockstar comprado na Steam ou na Epic: precisa dos dois launchers.
+        // Fechar o segundo derrubaria o jogo.
+        public static List<string> LaunchersExtras(string raiz)
+        {
+            var l = new List<string>();
+            try
+            {
+                if (raiz == null || !Directory.Exists(raiz)) return l;
+                Func<string, bool> tem = padrao => Directory.EnumerateFiles(raiz, padrao).Any();
+                if (File.Exists(Path.Combine(raiz, @"__Installer\installerdata.xml"))) l.AddRange(Do("EA Games"));
+                if (tem("uplay_*.dll") || tem("upc_*.dll")) l.AddRange(Do("Ubisoft"));
+                if (tem("PlayGTAV.exe") || tem("PlayRDR2.exe")) l.AddRange(Do("Rockstar"));
+            }
+            catch { }
+            return l;
         }
 
         // Pasta do jogo: o que vem logo depois de steamapps\common\, Epic Games\ etc. Senao, a pasta do .exe.
@@ -141,11 +164,53 @@ namespace Sato_fps
                     catch { }
                 }
             }
-            return porNome.Values.OrderByDescending(j => j.Pontos).ThenBy(j => j.Nome).ToList();
+            return Agrupa(porNome.Values);
+        }
+
+        // Varios programas da mesma pasta de jogo sao um jogo so (LeagueClient, LeagueClientUx e League of Legends)
+        public static List<JogoAberto> Agrupa(IEnumerable<JogoAberto> abertos)
+        {
+            var l = new List<JogoAberto>();
+            foreach (var g in abertos.GroupBy(j => NaPastaDeJogos(j.Caminho) ? Raiz(j.Caminho) : j.Processo, StringComparer.OrdinalIgnoreCase))
+            {
+                JogoAberto j = g.OrderByDescending(x => x.Pontos).ThenBy(x => x.Processo.Length).First();
+                JogoInstalado da = Biblioteca.DoCaminho(j.Caminho);
+                if (da != null) { j.Id = da.Id; j.Nome = da.Nome; }
+                l.Add(j);
+            }
+            return l.OrderByDescending(j => j.Pontos).ThenBy(j => j.Nome).ToList();
+        }
+
+        // Um jogo da biblioteca, aberto ou nao (Pid 0)
+        public static JogoAberto De(JogoInstalado j)
+        {
+            var a = new JogoAberto();
+            a.Id = j.Id; a.Nome = j.Nome; a.Processo = ""; a.Caminho = j.Pasta.TrimEnd('\\') + "\\jogo.exe"; a.Pontos = 100;
+            foreach (Process p in Process.GetProcesses())
+            {
+                using (p)
+                {
+                    try
+                    {
+                        string c = ModoJogo.CaminhoProcesso(p.Id);
+                        if (c == null || !c.StartsWith(j.Pasta.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (p.MainWindowHandle == IntPtr.Zero) continue;
+                        // com o jogo e o cliente abertos, fica o jogo
+                        if (a.Pid == 0 || ModoJogo.Bate(p.ProcessName, JogosConhecidos)) { a.Pid = p.Id; a.Processo = p.ProcessName; }
+                    }
+                    catch { }
+                }
+            }
+            return a;
+        }
+
+        public static List<Candidato> ParaFechar(JogoAberto jogo, bool manterVoz)
+        {
+            return ParaFechar(jogo, manterVoz, jogo == null ? new List<string>() : Config.Atual.ManterNo(jogo.Chave));
         }
 
         // Tudo que fecha: todos os candidatos do modo jogo, protegendo o jogo, a pasta dele e o launcher
-        public static List<Candidato> ParaFechar(JogoAberto jogo, bool manterVoz)
+        public static List<Candidato> ParaFechar(JogoAberto jogo, bool manterVoz, List<string> manter)
         {
             var protegidos = new List<string>(SempreFicam);
             if (jogo != null)
@@ -153,6 +218,7 @@ namespace Sato_fps
                 protegidos.Add(jogo.Processo);
                 protegidos.AddRange(ProcessosNaPasta(Raiz(jogo.Caminho)));
                 protegidos.AddRange(LaunchersDe(jogo.Caminho));
+                protegidos.AddRange(LaunchersExtras(Raiz(jogo.Caminho)));
             }
             else protegidos.AddRange(TodosLaunchers());
             var j = new Jogo();
@@ -162,8 +228,9 @@ namespace Sato_fps
             foreach (Candidato c in lista)
             {
                 bool voz = manterVoz && ModoJogo.EhVoz(c.Nome);
-                c.Fechar = !voz;
-                c.Motivo = voz ? "voz" : null;
+                bool escolha = manter.Contains(c.Nome, StringComparer.OrdinalIgnoreCase) && !c.SempreFecha;
+                c.Fechar = !voz && !escolha;
+                c.Motivo = voz ? "voz" : escolha ? "você escolheu manter neste jogo" : null;
             }
             return lista;
         }
@@ -193,9 +260,9 @@ namespace Sato_fps
             progresso("Vendo o que está aberto...");
             var fechar = ParaFechar(jogo, manterVoz).Where(c => c.Fechar).ToList();
             long mb = fechar.Sum(c => c.MemoriaMB);
-            progresso("Fechando " + U2Plural(fechar.Count, "programa", "programas") + "...");
+            progresso("Fechando " + U2.Plural(fechar.Count, "programa", "programas") + "...");
             int forcados = ModoJogo.FechaProgramas(fechar);
-            if (jogo != null)
+            if (jogo != null && jogo.Pid > 0)
             {
                 try
                 {
@@ -207,12 +274,10 @@ namespace Sato_fps
                 }
                 catch { }
             }
-            string texto = U2Plural(fechar.Count, "programa fechado", "programas fechados") + (forcados > 0 ? " (" + forcados + " à força)" : "") +
-                           ", uns " + mb + " MB de memória liberados";
-            Log.Escreve("modo-hard", jogo == null ? "sem jogo" : jogo.Processo, texto + ": " + string.Join(", ", fechar.Select(c => c.Nome)));
+            string texto = U2.Plural(fechar.Count, "programa fechado", "programas fechados") + (forcados > 0 ? " (" + forcados + " à força)" : "") +
+                           ", uns " + Limpeza.Tamanho(mb << 20) + " de memória liberados";
+            Log.Escreve("modo-hard", jogo == null ? "sem jogo" : jogo.Processo.Length > 0 ? jogo.Processo : jogo.Nome, texto + ": " + string.Join(", ", fechar.Select(c => c.Nome)));
             return Resultado.Sucesso(texto);
         }
-
-        static string U2Plural(int n, string um, string varios) { return n + " " + (n == 1 ? um : varios); }
     }
 }

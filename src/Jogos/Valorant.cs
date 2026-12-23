@@ -255,7 +255,7 @@ namespace Sato_fps
         }
     }
 
-    // Um valor de um .ini de jogo. Extra guarda o processo que precisa estar fechado.
+    // Um valor de um .ini de jogo. Extra guarda os processos que precisam estar fechados (separados por |).
     public class OpIni : Op
     {
         public string Arquivo, Secao, Item, Valor, Processo;
@@ -280,10 +280,20 @@ namespace Sato_fps
 
         static void ConfereFechado(string processo)
         {
-            if (string.IsNullOrEmpty(processo)) return;
-            Process[] p = Process.GetProcessesByName(processo);
-            foreach (Process x in p) x.Dispose();
-            if (p.Length > 0) throw new InvalidOperationException("feche o jogo antes (ele regrava o arquivo ao sair)");
+            if (AlgumAberto(processo)) throw new InvalidOperationException("feche o jogo antes (ele regrava o arquivo ao sair)");
+        }
+
+        // "jogo|cliente": algum deles esta aberto?
+        public static bool AlgumAberto(string processos)
+        {
+            if (string.IsNullOrEmpty(processos)) return false;
+            foreach (string nome in processos.Split('|'))
+            {
+                Process[] p = Process.GetProcessesByName(nome);
+                foreach (Process x in p) x.Dispose();
+                if (p.Length > 0) return true;
+            }
+            return false;
         }
 
         public override void Aplica(Original original)
