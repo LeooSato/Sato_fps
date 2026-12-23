@@ -66,6 +66,7 @@ namespace Sato_fps.Ui
                 }
             }
 
+            if (Quer("jogar")) await Hard(p, pasta);
             if (!Quer("dialogos")) return;
             p.Janela.Width = 1200; p.Janela.Height = 780;
             p.Vai("ajustes");
@@ -101,6 +102,35 @@ namespace Sato_fps.Ui
             await Task.Delay(2500);
             Salva(p, 1200, 780, 1.0, Path.Combine(pasta, "hard-100.png"));
             p.Cancela();
+        }
+
+        // A janela do atalho e a pergunta do "Jogar no hard", com programas de exemplo: nada conta nem fecha
+        static async Task Hard(Principal p, string pasta)
+        {
+            var l = new List<Candidato>();
+            string[] nomes = { "Google Chrome", "Discord", "Spotify", "Steam Web Helper", "Armoury Crate", "Logitech G HUB", "Wallpaper Engine", "OneDrive" };
+            for (int i = 0; i < nomes.Length; i++) l.Add(new Candidato { Nome = nomes[i].Replace(" ", ""), Descricao = nomes[i], MemoriaMB = 900 - i * 100, Fechar = i != 1, Motivo = i == 1 ? "voz" : null });
+            var jogo = Biblioteca.Lista(false).FirstOrDefault() ?? new JogoInstalado { Id = "exemplo", Nome = "Counter-Strike 2", Pasta = @"C:\Jogos" };
+            p.Vai("jogos");
+            await Espera(p.Atual);
+            var ignora = ModoHardUi.PerguntaJogo(p, jogo, l);
+            await Task.Delay(500);
+            Salva(p, p.Janela.Width, p.Janela.Height, 1.0, Path.Combine(pasta, "jogar-pergunta.png"));
+            p.Cancela();
+            for (int i = 0; i < 3; i++)
+            {
+                var j = new JogarDireto(i == 2 ? null : jogo, i != 1);
+                j.Janela.WindowStartupLocation = WindowStartupLocation.Manual; j.Janela.ShowActivated = false; j.Janela.ShowInTaskbar = false; j.Janela.Topmost = false;
+                j.Janela.Left = p.Janela.Left; j.Janela.Top = p.Janela.Top;
+                j.Comeca(l);
+                j.Janela.Show();
+                await Task.Delay(400);
+                var c = (FrameworkElement)j.Janela.Content;
+                var rtb = new RenderTargetBitmap((int)(c.ActualWidth * 1.5), (int)(c.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32);
+                rtb.Render(c);
+                Grava(rtb, Path.Combine(pasta, "jogar-janela" + i + ".png"));
+                j.Janela.Close();
+            }
         }
 
         static async Task Espera(Pagina pg)

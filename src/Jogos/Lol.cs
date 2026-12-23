@@ -45,6 +45,12 @@ namespace Sato_fps
         public List<string> Patches = new List<string>(), Telas = new List<string>(), Resolucoes = new List<string>();
     }
 
+    public class GruposLol
+    {
+        public List<PartidaLol> A, B;
+        public string NomeA, NomeB;
+    }
+
     // League of Legends: o jogo guarda sozinho o FPS e a rede de cada partida em Logs\GameLogs.
     public static class Lol
     {
@@ -200,6 +206,48 @@ namespace Sato_fps
             r.Telas = l.Select(p => p.Tela).Where(x => x != null).Distinct().ToList();
             r.Resolucoes = l.Where(p => p.Largura > 0).Select(p => p.Largura + "x" + p.Altura).Distinct().ToList();
             return r;
+        }
+
+        // Partidas jogadas depois do modo hard: a primeira ate 3 horas depois dele, e as seguintes enquanto
+        // a pausa entre uma e outra for de ate 1 hora (a mesma sessao de jogo)
+        public static HashSet<PartidaLol> ComHard(List<PartidaLol> l, List<DateTime> usos)
+        {
+            var com = new HashSet<PartidaLol>();
+            PartidaLol antes = null;
+            foreach (PartidaLol p in l)
+            {
+                bool perto = usos.Any(u => u <= p.Quando && (p.Quando - u).TotalHours <= 3);
+                if (perto || (antes != null && com.Contains(antes) && (p.Quando - antes.Quando.AddSeconds(antes.Segundos)).TotalHours <= 1)) com.Add(p);
+                antes = p;
+            }
+            return com;
+        }
+
+        // Divide as partidas em dois grupos: "patch" (o atual e o anterior), "hard" (sem e com o modo hard) ou "ultimas" (as 10 ultimas e as 10 de antes). null = faltam partidas (3 de cada lado).
+        public static GruposLol Divide(string modo, List<PartidaLol> l, List<DateTime> usosHard)
+        {
+            var g = new GruposLol();
+            if (modo == "patch")
+            {
+                var patches = l.Where(p => p.Patch != null).Select(p => p.Patch).Distinct().ToList();       // ja vem pela data
+                if (patches.Count < 2) return null;
+                g.NomeB = patches[patches.Count - 1]; g.NomeA = patches[patches.Count - 2];
+                g.A = l.Where(p => p.Patch == g.NomeA).ToList(); g.B = l.Where(p => p.Patch == g.NomeB).ToList();
+                g.NomeA = "Patch " + g.NomeA; g.NomeB = "Patch " + g.NomeB;
+            }
+            else if (modo == "hard")
+            {
+                var com = ComHard(l, usosHard);
+                g.A = l.Where(p => !com.Contains(p)).ToList(); g.B = l.Where(com.Contains).ToList();
+                g.NomeA = "Sem modo hard"; g.NomeB = "Com modo hard";
+            }
+            else
+            {
+                g.B = l.Skip(Math.Max(0, l.Count - 10)).ToList();
+                g.A = l.Take(l.Count - g.B.Count).ToList(); g.A = g.A.Skip(Math.Max(0, g.A.Count - 10)).ToList();
+                g.NomeA = "As " + g.A.Count + " de antes"; g.NomeB = "As " + g.B.Count + " últimas";
+            }
+            return g.A.Count < 3 || g.B.Count < 3 ? null : g;
         }
 
         // O que mudou junto entre dois periodos: com isto, a diferenca de FPS nao prova nada sozinha

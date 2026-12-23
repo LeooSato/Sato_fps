@@ -254,6 +254,35 @@ namespace Sato_fps
             return l;
         }
 
+        // Fecha tudo e abre o jogo (ou traz para a frente, se ele ja estava aberto)
+        public static Resultado ExecutaEAbre(JogoInstalado j, bool manterVoz, Action<string> progresso)
+        {
+            JogoAberto aberto = De(j);
+            Resultado r = Executa(aberto, manterVoz, progresso);
+            if (!r.Ok || aberto.Pid != 0) return r;
+            progresso("Abrindo " + j.Nome + "...");
+            try { j.Abre(); }
+            catch (Exception e) { return Resultado.Falha(r.Mensagem + ", mas o jogo não abriu: " + Sistema.Explica(e)); }
+            return r;
+        }
+
+        // Horarios em que o modo hard foi usado, do acoes.log
+        public static List<DateTime> Usos()
+        {
+            var l = new List<DateTime>();
+            string arq = Dados.Pasta == null ? null : Dados.Arquivo("acoes.log");
+            if (arq == null || !File.Exists(arq)) return l;
+            using (var fs = new FileStream(arq, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var sr = new StreamReader(fs))
+            {
+                string linha; DateTime d;
+                while ((linha = sr.ReadLine()) != null)
+                    if (linha.IndexOf(" | modo-hard | ", StringComparison.Ordinal) == 19 &&
+                        DateTime.TryParseExact(linha.Substring(0, 19), "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d)) l.Add(d);
+            }
+            return l;
+        }
+
         public static Resultado Executa(JogoAberto jogo, bool manterVoz, Action<string> progresso)
         {
             if (!Sistema.EhAdmin) return Resultado.Falha("Abra o Sato_fps como administrador para usar o modo hard.");

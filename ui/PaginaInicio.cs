@@ -165,7 +165,7 @@ namespace Sato_fps.Ui
             botoes.Children.Add(ver);
             if (l.Cs2 != null && l.Cs2.Instalado && P.Busca("cs2") != null)
             {
-                var jogo = U.Botao("Modo jogo", "BtnSecundario", Icones.Jogo, () => P.Vai("cs2"));
+                var jogo = U.Botao("Jogar", "BtnSecundario", Icones.Jogo, () => P.Vai("jogos"));
                 jogo.Margin = new Thickness(0, 0, 12, 8);
                 botoes.Children.Add(jogo);
             }

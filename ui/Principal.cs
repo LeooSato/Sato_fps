@@ -199,6 +199,15 @@ namespace Sato_fps.Ui
                 tela = U.Cartao(U.Vazio(Icones.Aviso, "Esta página não abriu", Sistema.Explica(e)));
                 p.Pronta = Task.FromResult(0);
             }
+            Pagina mae = p.Dentro == null ? null : Busca(p.Dentro);
+            if (mae != null)
+            {
+                var voltar = U.Botao(mae.Nome, "BtnFantasma", Icones.Voltar, () => Vai(mae.Id));
+                AutomationProperties.SetName(voltar, "Voltar para " + mae.Nome);
+                voltar.HorizontalAlignment = HorizontalAlignment.Left; voltar.Margin = new Thickness(-12, 0, 0, 4);
+                voltar.MinHeight = 32; voltar.Padding = new Thickness(12, 4, 12, 4);
+                tela = U.Pilha(voltar, tela);
+            }
             Conteudo.Content = tela;
             Rolagem.ScrollToTop();
             if (SystemParameters.ClientAreaAnimation)

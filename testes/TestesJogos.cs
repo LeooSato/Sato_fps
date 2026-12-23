@@ -109,6 +109,17 @@ namespace Sato_fps
             Confere(mudou.Count == 2 && mudou[0] == "patch: 16.23 → 16.24", "LoL: avisa o que mudou junto (" + string.Join("; ", mudou) + ")");
             Confere(Lol.MudouJunto(a, a).Count == 0, "LoL: mesmo periodo, nada mudou");
 
+            // modo hard as 20:00: conta a partida das 21:00, a das 23:20 (mesma sessao, sem pausa longa) e nao a do dia seguinte
+            var dia = new DateTime(2026, 12, 20);
+            Func<double, PartidaLol> as_ = h => new PartidaLol { Quando = dia.AddHours(h), Segundos = 1800, Fps = 100, Patch = "1" };
+            var seq = new List<PartidaLol> { as_(19), as_(21), as_(21.6), as_(22.4), as_(23.33), as_(26), as_(40) };
+            var com = Lol.ComHard(seq, new List<DateTime> { dia.AddHours(20) });
+            Confere(com.Count == 4 && !com.Contains(seq[0]) && com.Contains(seq[4]) && !com.Contains(seq[5]), "LoL: sessao depois do modo hard (" + com.Count + ")");
+            Confere(Lol.Divide("hard", seq, new List<DateTime> { dia.AddHours(20) }).A.Count == 3 && Lol.Divide("patch", seq, new List<DateTime>()) == null, "LoL: sem 3 partidas de cada lado nao compara");
+            Dados.Pasta = pasta;
+            File.WriteAllText(Dados.Arquivo("acoes.log"), "2026-12-20 20:00:00 | modo-hard | cs2 | 3 programas fechados\r\n2026-12-20 21:00:00 | modo-jogo | fim | modo-hard |\r\nlixo\r\n");
+            Confere(ModoHard.Usos().Count == 1 && ModoHard.Usos()[0] == dia.AddHours(20), "modo hard: usos lidos do registro");
+
             // instalacao de mentira + ajuste numa copia do game.cfg
             string raiz = Path.Combine(pasta, "lol"), jogo = Path.Combine(raiz, "League of Legends"), cfg = Path.Combine(jogo, @"Config\game.cfg");
             Escreve(Path.Combine(raiz, @"Riot\Metadata\league_of_legends.live\league_of_legends.live.product_settings.yaml"), "product_install_full_path: \"" + jogo.Replace('\\', '/') + "\"\n");

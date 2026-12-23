@@ -63,6 +63,7 @@ namespace Sato_fps
                     return 0;
                 }
                 if (Tem("--desfazer-tudo")) return DesfazerTudo();
+                if (Tem("--jogar")) return Jogar(Valor("--jogar"));
                 return AbreJanela();
             }
             catch (Exception e)
@@ -123,31 +124,30 @@ namespace Sato_fps
             Backup.Carrega();
             LimpaMedidorEsquecido();
 
-            var app = new Application();
-            app.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            // Antes do app.Run ainda nao existe contexto da janela: sem isto, o "await" das paginas
-            // abertas agora (a Inicio) voltava em outra thread e a tela ficava em "carregando"
-            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(app.Dispatcher));
+            var app = CriaApp();
             app.DispatcherUnhandledException += (s, e) =>
             {
-                Log.Escreve("erro", "tela", e.Exception.ToString());
-                e.Handled = true;
                 try { if (Principal.Instancia != null) Principal.Instancia.Mostra(Resultado.Falha("Algo deu errado: " + e.Exception.Message)); } catch { }
             };
-            app.Resources.MergedDictionaries.Add((ResourceDictionary)Principal.Carrega("Estilos.xaml"));
 
             var cs2 = new PaginaCs2();
             var valorant = new PaginaValorant();
+            var lol = new PaginaLol();
             var fps = new PaginaFps();
-            var paginas = new List<Pagina> { new PaginaInicio(), new PaginaAjustes(), new PaginaEfeitos(), new PaginaInicializacao() };
-            bool temCs2 = false, temValorant = false, temDiscord = false;
+            var paginas = new List<Pagina> { new PaginaInicio(), new PaginaJogos() };
+            bool temCs2 = false, temValorant = false, temLol = false, temDiscord = false;
             try { temCs2 = Cs2Config.Acha().Instalado; } catch { }
             try { temValorant = Valorant.Acha().Instalado; } catch { }
+            try { temLol = Lol.Acha().Instalado; } catch { }
             try { temDiscord = Discord.Acha().Instalado; } catch { }
             if (temCs2) paginas.Add(cs2);
             if (temValorant) paginas.Add(valorant);
-            if (temDiscord) paginas.Add(new PaginaDiscord());
+            if (temLol) paginas.Add(lol);
             paginas.Add(fps);
+            paginas.Add(new PaginaAjustes());
+            paginas.Add(new PaginaEfeitos());
+            paginas.Add(new PaginaInicializacao());
+            if (temDiscord) paginas.Add(new PaginaDiscord());
             paginas.Add(new PaginaRestaurar());
             paginas.Add(new PaginaAjuda());
             // o menu mostra os grupos nesta ordem; dentro do grupo vale a ordem em que foram postas aqui
@@ -157,12 +157,43 @@ namespace Sato_fps
             string inicial = Valor("--pagina") ?? "inicio";
             if (inicial == "cs2") cs2.MostrarResultado = true;
             if (inicial == "valorant") valorant.MostrarResultado = true;
+            if (inicial == "lol") lol.MostrarResultado = true;
             if (inicial == "fps") fps.MostrarResultado = true;
             if (capturas != null) Capturas.Prepara(app, p, capturas, Valor("--so"));
             else app.Startup += (s, e) => p.Vai(inicial);     // dentro do app.Run: o "await" das paginas volta na thread da janela
             string senha = Valor("--atualizado");
             if (senha != null) p.Janela.ContentRendered += (s, e) => AcabouDeAtualizar(p, senha);
             app.Run(p.Janela);
+            GC.KeepAlive(trava);
+            return 0;
+        }
+
+        // O aplicativo WPF com os estilos, para a janela principal e para a do atalho "no hard"
+        static Application CriaApp()
+        {
+            var app = new Application();
+            app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+            // Antes do app.Run ainda nao existe contexto da janela: sem isto, o "await" das paginas
+            // abertas agora (a Inicio) voltava em outra thread e a tela ficava em "carregando"
+            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(app.Dispatcher));
+            app.DispatcherUnhandledException += (s, e) => { Log.Escreve("erro", "tela", e.Exception.ToString()); e.Handled = true; };
+            app.Resources.MergedDictionaries.Add((ResourceDictionary)Principal.Carrega("Estilos.xaml"));
+            return app;
+        }
+
+        // Atalho "<jogo> no hard" da area de trabalho
+        static int Jogar(string id)
+        {
+            if (!Sistema.EhAdmin && Eleva(argumentos)) return 0;       // recusou o UAC: oferece abrir so o jogo
+            bool nova;
+            try { trava = new Mutex(true, "Local\\Sato_fps_jogar", out nova); } catch (UnauthorizedAccessException) { nova = false; }
+            if (!nova) return 0;                                       // dois cliques no atalho
+            PreparaDados();
+            Sistema.Inicia();
+            var app = CriaApp();
+            var j = new JogarDireto(Biblioteca.Busca(id ?? ""), Sistema.EhAdmin);
+            app.Startup += (s, e) => j.Comeca(null);
+            app.Run(j.Janela);
             GC.KeepAlive(trava);
             return 0;
         }

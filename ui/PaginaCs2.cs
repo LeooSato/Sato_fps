@@ -18,6 +18,7 @@ namespace Sato_fps.Ui
         public override string Nome { get { return "CS2"; } }
         public override string Icone { get { return Icones.Jogo; } }
         public override string Grupo { get { return "Jogar"; } }
+        public override string Dentro { get { return "jogos"; } }
 
         public bool MostrarResultado;       // aberta pelo vigia quando o jogo fechou
 

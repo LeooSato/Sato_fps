@@ -48,19 +48,22 @@ namespace Sato_fps.Ui
             string comoMede = jogo.MedeComLog
                 ? "O CS2 escreve o FPS médio e o 1% low ao sair de um mapa. O Sato_fps lê e guarda abaixo. Jogue pelo menos 30 segundos."
                 : "O Sato_fps conta os quadros pelo Windows enquanto o " + jogo.Nome + " está na frente. Menus entram na conta; alt-tab e carregamentos não. Jogue pelo menos 30 segundos.";
-            pilha.Children.Add(Opcao(P, "Medir o FPS da partida", comoMede, cfg.Medir, v => cfg.Medir = v, out cbMedir));
-            var nota = new TextBox();
-            nota.Style = U.Estilo("Campo");
-            nota.Text = cfg.Nota ?? "";
-            nota.MaxLength = 60;
-            nota.Width = 280;
-            nota.HorizontalAlignment = HorizontalAlignment.Left;
-            nota.IsEnabled = !P.SoLeitura;
-            AutomationProperties.SetName(nota, "Nota da medição");
-            nota.LostFocus += (s, e) => { cfg.Nota = nota.Text.Trim(); Config.Salva(); };
-            var linhaNota = U.Pilha(U.Texto("Nota da medição (ex.: tela cheia, sem overclock)", "TxtLegenda"), U.M(nota, 0, 6, 0, 0));
-            linhaNota.Margin = new Thickness(52, 0, 0, 8);
-            pilha.Children.Add(linhaNota);
+            if (!jogo.AnotaSozinho)
+            {
+                pilha.Children.Add(Opcao(P, "Medir o FPS da partida", comoMede, cfg.Medir, v => cfg.Medir = v, out cbMedir));
+                var nota = new TextBox();
+                nota.Style = U.Estilo("Campo");
+                nota.Text = cfg.Nota ?? "";
+                nota.MaxLength = 60;
+                nota.Width = 280;
+                nota.HorizontalAlignment = HorizontalAlignment.Left;
+                nota.IsEnabled = !P.SoLeitura;
+                AutomationProperties.SetName(nota, "Nota da medição");
+                nota.LostFocus += (s, e) => { cfg.Nota = nota.Text.Trim(); Config.Salva(); };
+                var linhaNota = U.Pilha(U.Texto("Nota da medição (ex.: tela cheia, sem overclock)", "TxtLegenda"), U.M(nota, 0, 6, 0, 0));
+                linhaNota.Margin = new Thickness(52, 0, 0, 8);
+                pilha.Children.Add(linhaNota);
+            }
             pilha.Children.Add(Opcao(P, "Discord e TeamSpeak abaixo do jogo",
                 "Continuam abertos para a voz, mas o jogo passa na frente na fila do processador. Volta ao normal quando o jogo fecha.",
                 cfg.VozBaixa, v => cfg.VozBaixa = v, out cbVoz));
@@ -276,10 +279,11 @@ namespace Sato_fps.Ui
                 corpo.Children.Add(Item(Icones.Mensagem, "Discord e TeamSpeak abaixo do jogo", "Continuam abertos para a voz."));
             if (cfg.Oc && Hardware.FabricanteGpu() == "AMD")
                 corpo.Children.Add(Item(Icones.Velocidade, "Liga o overclock", "Volta ao normal quando o " + jogo.Nome + " fechar."));
+            if (jogo.AnotaSozinho) corpo.Children.Add(Item(Icones.Grafico, "O " + jogo.Nome + " anota o FPS", "O resultado de cada partida aparece nesta página."));
             string textoMedir = !cfg.Medir ? "Ligue \"Medir o FPS da partida\" para guardar o resultado."
                               : jogo.MedeComLog ? "Se a Steam perguntar sobre a opção de inicialização, aceite."
                               : "Conta os quadros enquanto o jogo estiver na frente.";
-            corpo.Children.Add(Item(Icones.Grafico, cfg.Medir ? "Mede o FPS" : "Sem medição", textoMedir));
+            if (!jogo.AnotaSozinho) corpo.Children.Add(Item(Icones.Grafico, cfg.Medir ? "Mede o FPS" : "Sem medição", textoMedir));
             if (!await P.Pergunta("Começar o modo jogo?", corpo, "Jogar", "Cancelar", "normal", Icones.Jogo)) return;
 
             Config.Salva();
@@ -360,7 +364,7 @@ namespace Sato_fps.Ui
             lugarTabela.Content = U.Cartao(pilha);
         }
 
-        static TextBlock Celula(Grid g, int linha, int coluna, string texto, string estilo, bool direita)
+        public static TextBlock Celula(Grid g, int linha, int coluna, string texto, string estilo, bool direita)
         {
             var t = U.Texto(texto, estilo);
             t.Margin = new Thickness(coluna == 0 ? 0 : 16, linha == 0 ? 0 : 10, 0, 0);

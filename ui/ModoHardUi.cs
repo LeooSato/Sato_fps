@@ -48,15 +48,66 @@ namespace Sato_fps.Ui
 
             JogoAberto jogo = esc.Jogo;
             bool manter = Config.Atual.HardManterVoz;
+            await Fecha(P, progresso => ModoHard.Executa(jogo, manter, progresso), jogo != null ? "Bom jogo!" : "Pode abrir o jogo.");
+        }
+
+        static async Task Fecha(Principal P, Func<Action<string>, Resultado> trabalho, string final)
+        {
             Action<string> progresso = s => P.Janela.Dispatcher.BeginInvoke(new Action(() => P.Ocupado(s)));
             P.Ocupado("Fechando tudo...");
             Resultado r;
-            try { r = await Task.Run(() => ModoHard.Executa(jogo, manter, progresso)); }
+            try { r = await Task.Run(() => trabalho(progresso)); }
             catch (Exception e) { r = Resultado.Falha("O modo hard não terminou: " + Sistema.Explica(e)); }
             if (!r.Ok) { P.FimOcupado(); P.Mostra(r); return; }
-            P.Ocupado("Pronto: " + r.Mensagem + ". " + (jogo != null ? "Bom jogo!" : "Pode abrir o jogo."));
+            P.Ocupado("Pronto: " + r.Mensagem + ". " + final);
             await Task.Delay(3000);
             Application.Current.Shutdown();
+        }
+
+        // Botao "Jogar no hard" da pagina Jogos: fecha tudo e abre o jogo
+        public static async void Joga(Principal P, JogoInstalado j)
+        {
+            if (P.SoLeitura) { P.Mostra(Resultado.Falha("Abra o Sato_fps como administrador para usar o modo hard.")); return; }
+            if (!await PerguntaJogo(P, j, null)) return;
+            bool manter = Config.Atual.HardManterVoz;
+            await Fecha(P, progresso => ModoHard.ExecutaEAbre(j, manter, progresso), "Bom jogo!");
+        }
+
+        // exemplo: lista de mentira para as capturas de tela
+        public static Task<bool> PerguntaJogo(Principal P, JogoInstalado j, List<Candidato> exemplo)
+        {
+            var corpo = new StackPanel();
+            var fecham = new ListaFecha();
+            var voz = Voz();
+            Action atualiza = async () =>
+            {
+                bool v = voz.IsChecked == true;
+                fecham.Diz("Vendo o que vai fechar...");
+                try { fecham.Mostra(exemplo ?? await Task.Run(() => ModoHard.ParaFechar(ModoHard.De(j), v)), j.Id); }
+                catch (Exception e) { fecham.Diz("Não deu para ver o que está aberto: " + Sistema.Explica(e)); }
+            };
+            voz.Click += (s, e) => { Config.Atual.HardManterVoz = voz.IsChecked == true; Config.Salva(); atualiza(); };
+            corpo.Children.Add(fecham);
+            corpo.Children.Add(U.M(voz, 0, 12, 0, 16));
+            corpo.Children.Add(Salve());
+            if (exemplo != null) { atualiza(); fecham.Abre(true); } else atualiza();
+            return P.Pergunta("Jogar " + j.Nome + " no hard", corpo, "Fechar tudo e jogar", "Cancelar", "perigo", Icones.Raio);
+        }
+
+        static CheckBox Voz()
+        {
+            var voz = new CheckBox();
+            voz.Style = U.Estilo("Marcar");
+            voz.IsChecked = Config.Atual.HardManterVoz;
+            voz.Content = U.Texto("Manter Discord e TeamSpeak abertos (para conversar)", "TxtCorpo");
+            AutomationProperties.SetName(voz, "Manter Discord e TeamSpeak abertos");
+            return voz;
+        }
+
+        static FrameworkElement Salve()
+        {
+            return ModoJogoUi.Item(Icones.Aviso, "Salve o que estiver aberto",
+                "Fecha tudo, até o que fica perto do relógio: navegador, apps de mouse, teclado e RGB (o DPI salvo no mouse continua). Ficam o Windows, o anti-cheat e os programas de som e de controle (Voicemeeter, DS4Windows). Este app também fecha.");
         }
 
         public class Escolha { public JogoAberto Jogo; }
@@ -74,15 +125,15 @@ namespace Sato_fps.Ui
             corpo.Children.Add(pergunta);
             var opcoes = new StackPanel();
             opcoes.Margin = new Thickness(0, 10, 0, 12);
-            var fecham = U.Texto("Vendo o que vai fechar...", "TxtDescricao");
-            var voz = new CheckBox();
+            var fecham = new ListaFecha();
+            var voz = Voz();
             Action atualiza = null;
 
             // os provaveis primeiro; depois outros com janela (no maximo 4 no total)
             foreach (JogoAberto j in jogos.Take(4))
             {
                 JogoAberto este = j;
-                string det = j.Processo + ".exe" + (j.Motivo != null ? " · " + j.Motivo : "");
+                string det = (j.Processo + ".exe") + (j.Motivo != null ? " · " + j.Motivo : "");
                 var rb = Opcao(j.Nome, det, j == escolhido);
                 rb.Checked += (s, e) => { escolhido = este; esc.Jogo = este; atualiza(); };
                 opcoes.Children.Add(rb);
@@ -92,30 +143,21 @@ namespace Sato_fps.Ui
             opcoes.Children.Add(nenhum);
             corpo.Children.Add(opcoes);
 
-            voz.Style = U.Estilo("Marcar");
-            voz.IsChecked = cfg.HardManterVoz;
-            voz.Content = U.Texto("Manter Discord e TeamSpeak abertos (para conversar)", "TxtCorpo");
-            AutomationProperties.SetName(voz, "Manter Discord e TeamSpeak abertos");
             voz.Click += (s, e) => { cfg.HardManterVoz = voz.IsChecked == true; Config.Salva(); atualiza(); };
             corpo.Children.Add(voz);
             corpo.Children.Add(U.M(fecham, 0, 12, 0, 12));
-            corpo.Children.Add(ModoJogoUi.Item(Icones.Aviso, "Salve o que estiver aberto",
-                "Fecha tudo, até o que fica perto do relógio: navegador, apps de mouse, teclado e RGB (o DPI salvo no mouse continua). Ficam o Windows, o anti-cheat e os programas de som e de controle (Voicemeeter, DS4Windows). Este app também fecha."));
+            corpo.Children.Add(Salve());
 
             int versao = 0;
             atualiza = async () =>
             {
                 int minha = ++versao;
                 JogoAberto e = escolhido; bool v = voz.IsChecked == true;
-                fecham.Text = "Vendo o que vai fechar...";
+                fecham.Diz("Vendo o que vai fechar...");
                 List<Candidato> l;
                 try { l = await Task.Run(() => ModoHard.ParaFechar(e, v)); }
-                catch { fecham.Text = ""; return; }
-                if (minha != versao) return;
-                var f = l.Where(c => c.Fechar).OrderByDescending(c => c.MemoriaMB).ToList();
-                fecham.Text = f.Count == 0 ? "Nada para fechar agora."
-                    : "Fecham " + U.Plural(f.Count, "programa", "programas") + " (uns " + Limpeza.Tamanho(f.Sum(c => c.MemoriaMB) << 20) + " de memória): " +
-                      string.Join(", ", f.Take(8).Select(c => c.Descricao)) + (f.Count > 8 ? " e mais " + (f.Count - 8) : "") + ".";
+                catch { fecham.Diz(""); return; }
+                if (minha == versao) fecham.Mostra(l, e == null ? null : e.Chave);
             };
             atualiza();
 
