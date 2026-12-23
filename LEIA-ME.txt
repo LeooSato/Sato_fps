@@ -50,7 +50,14 @@ O QUE ELE FAZ
 - Discord (se estiver instalado): aceleração por hardware, como desligar
   a sobreposição e, no modo jogo, Discord e TeamSpeak abaixo do jogo.
 - Medir FPS: mede qualquer jogo em DirectX 9 a 12, sem instalar nada e
-  sem mexer no jogo. Vulkan e OpenGL não aparecem.
+  sem mexer no jogo. Vulkan e OpenGL não aparecem. Cada partida fica
+  guardada com o gráfico do tempo de quadro, os engasgos, os sensores,
+  quem limita o FPS e que programa coincidiu com os engasgos. "Salvar
+  imagem" gera um PNG sem dados pessoais.
+- Laboratório: descubra se um ajuste funciona no seu PC. Mede o jogo de 3
+  a 5 vezes antes e depois (Ctrl+Shift+F10, 60 segundos cada) e diz se
+  melhorou, piorou, ficou igual ou não deu para saber. Use uma cena que dê
+  para repetir, como o treino: partida online varia demais.
 - Teste de memória: abre o Diagnóstico de Memória do Windows e mostra o
   último resultado na tela Início.
 - Restaurar: desfaz um ajuste ou tudo de uma vez.

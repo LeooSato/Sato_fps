@@ -272,7 +272,7 @@ namespace Sato_fps.Ui
             raiz.Children.Add(linha);
 
             faixaPopulares = U.Faixa("ambar", Icones.Aviso, "Ajustes populares da internet",
-                "Aparecem em vídeos e otimizadores, mas a maioria não tem ganho medido. Cada cartão diz o que esperar: aplique um por vez e meça o FPS antes e depois.", null);
+                "Aparecem em vídeos e otimizadores, mas a maioria não tem ganho medido. Cada cartão diz o que esperar. Na dúvida, teste um por vez no Laboratório.", U.Botao("Abrir o Laboratório", "BtnSecundario", Icones.Lab, () => P.Vai("laboratorio")));
             faixaPopulares.Margin = new Thickness(0, 0, 0, 20);
             raiz.Children.Add(faixaPopulares);
 
