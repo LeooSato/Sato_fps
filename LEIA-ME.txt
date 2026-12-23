@@ -1,5 +1,5 @@
-﻿Sato_fps 1.0 - otimização do Windows para jogos
-=================================================
+﻿Sato_fps - otimização do Windows para jogos
+===========================================
 
 COMO ABRIR
 1. Extraia o Sato_fps.exe do .zip para uma pasta (ex.: Documentos).
@@ -10,7 +10,14 @@ AVISO DO WINDOWS (SmartScreen)
 O app não tem assinatura digital paga, então o Windows pode mostrar
 "O Windows protegeu o computador". Clique em "Mais informações" e depois
 em "Executar assim mesmo". Alguns antivírus desconfiam de qualquer
-otimizador. O Sato_fps não acessa a internet e não envia nada.
+otimizador.
+
+INTERNET E ATUALIZAÇÃO
+O app só usa a internet para ver, no máximo uma vez por dia, se saiu
+versão nova no GitHub, e para baixar quando você clicar em Atualizar
+agora. Não envia nada do seu PC. Dá para desligar em Ajuda. A versão
+nova só é aceita com a assinatura do autor, e a anterior volta sozinha se
+a nova não abrir.
 
 O QUE ELE FAZ
 - Ajustes do Windows: recomendados e populares. Cada cartão diz o que
@@ -25,12 +32,19 @@ O QUE ELE FAZ
   Limpar o cache de shaders não dá FPS: os jogos engasgam nas primeiras
   partidas até montar tudo de novo. Vale depois de atualizar o driver
   (o app avisa quando ele muda) ou quando um jogo começa a engasgar.
-- Modo hard (na tela Início): um clique fecha todos os programas e
-  deixa só o jogo, o launcher dele, o anti-cheat e os programas de som e
-  de controle. O jogo aberto já vem marcado; dá para manter o Discord.
-  Também existe como opção dentro do modo jogo do CS2 e do Valorant.
+- Jogos: acha os jogos da Steam, Riot, Epic, EA, GOG e Xbox. "Jogar no
+  hard" fecha tudo e abre o jogo. "Criar atalho" põe isso na área de
+  trabalho: dois cliques, a confirmação do Windows e 3 segundos para
+  cancelar.
+- Modo hard: fecha todos os programas e deixa só o jogo, o launcher dele,
+  o anti-cheat e os programas de som e de controle. Dá para manter o
+  Discord, ou um programa só em um jogo, na lista do que fecha. Fica na
+  tela Início, na página Jogos e no modo jogo.
 - CS2 e Valorant (se estiverem instalados): confere o vídeo do jogo,
   corrige o que dá, modo jogo e medição de FPS (média e 1% low).
+- League of Legends (se estiver instalado): FPS, travadas e ping de cada
+  partida, que o próprio jogo anota, comparação de períodos, limite de
+  FPS e modo jogo.
 - Discord (se estiver instalado): aceleração por hardware, como desligar
   a sobreposição e, no modo jogo, Discord e TeamSpeak abaixo do jogo.
 - Medir FPS: mede qualquer jogo em DirectX 9 a 12, sem instalar nada e

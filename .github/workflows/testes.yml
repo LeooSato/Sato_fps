@@ -1,0 +1,17 @@
+# Compila e roda os testes a cada envio. Usa o mesmo compilador que vem no Windows, sem baixar nada.
+name: testes
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar e testar
+        shell: powershell
+        run: .\compilar.ps1 -Testes
