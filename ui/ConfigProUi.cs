@@ -107,9 +107,9 @@ namespace Sato_fps.Ui
                 t = await Task.Run(() =>
                 {
                     Cs2Info cs = Cs2Config.Acha();
-                    string tela = Hardware.Monitor().Dispositivo;
+                    InfoMonitor tela = Hardware.Monitor();
                     var x = new Tela();
-                    x.Grupos = ConfigPro.Compara(pro, cs, (w, h) => Hardware.Frequencias(tela, w, h), dpi);
+                    x.Grupos = ConfigPro.Compara(pro, cs, tela, (w, h) => Hardware.Frequencias(tela.Dispositivo, w, h), dpi);
                     var minha = Cs2Config.Le(cs.ArquivoUsuario);
                     x.Minha = Mira.DosCampos(k => { string v; return minha.TryGetValue(k, out v) ? v : null; });
                     x.Altura = Cs2Config.Inteiro(Cs2Config.Le(cs.ArquivoVideo), "setting.defaultresheight");

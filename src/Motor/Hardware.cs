@@ -24,6 +24,7 @@ namespace Sato_fps
     {
         public string Nome, Dispositivo;
         public int Largura, Altura, HzAtual, HzMaxNaResolucao, HzMax;
+        public int MaiorLargura, MaiorAltura;       // a maior que o driver oferece neste monitor
     }
 
     public class Protecoes
@@ -216,7 +217,10 @@ namespace Sato_fps
             m.HzMaxNaResolucao = naRes.Count > 0 ? naRes.Max() : m.HzAtual;
             var todos = NovoModo();
             for (int i = 0; EnumDisplaySettings(m.Dispositivo, i, ref todos); i++)
+            {
                 if (todos.dmDisplayFrequency > m.HzMax) m.HzMax = todos.dmDisplayFrequency;
+                m.MaiorLargura = Math.Max(m.MaiorLargura, todos.dmPelsWidth); m.MaiorAltura = Math.Max(m.MaiorAltura, todos.dmPelsHeight);
+            }
             m.Nome = NomeMonitor();
             return m;
         }

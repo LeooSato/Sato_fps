@@ -166,11 +166,11 @@ namespace Sato_fps
             a.Id = "cs2-hz"; a.Secao = "cs2"; a.Icone = Icones.Monitor;
             a.Titulo = "Frequência do CS2 no máximo do monitor";
             a.Descricao = max > 0 ? "Em " + w + "x" + h + " o monitor aceita até " + max + " Hz. O CS2 está em " + Inteiro(v, "setting.refreshrate_numerator") + " Hz."
-                                  : "O monitor não oferece a resolução " + w + "x" + h + ".";
+                                  : "A sua placa não lista " + w + "x" + h + ", então não sei a frequência máxima nela.";
             a.Nota = "Vale para Tela cheia. Em janela, o CS2 usa a frequência do Windows.";
             a.Efeitos = new[] { "Menos atraso" }; a.Prova = "Comprovado";
             a.CriaOps = () => new List<Op> { new OpCs2(arq, "setting.refreshrate_numerator", max.ToString()), new OpCs2(arq, "setting.refreshrate_denominator", "1") };
-            a.NaoSeAplica = () => max == 0 ? "o monitor não tem essa resolução" : fechado();
+            a.NaoSeAplica = () => max == 0 ? "a placa não lista essa resolução" : fechado();
             l.Add(a);
 
             string gpu = Hardware.FabricanteGpu();

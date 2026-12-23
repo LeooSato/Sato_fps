@@ -324,12 +324,12 @@ namespace Sato_fps
 
         public const string SemArquivo = "Abra o CS2 uma vez nesta conta: é ele que cria o arquivo de configurações.";
 
-        public static List<GrupoPro> Compara(Pro p, Cs2Info cs, Func<int, int, List<int>> frequencias, int dpi)
+        public static List<GrupoPro> Compara(Pro p, Cs2Info cs, InfoMonitor tela, Func<int, int, List<int>> frequencias, int dpi)
         {
             var arq = new Arquivos(cs);
             var l = new List<GrupoPro>();
             if (p.Mira != null || p.MiraAntiga) l.Add(GrupoMira(p, arq));
-            GrupoPro g = GrupoResolucao(p, arq, frequencias);
+            GrupoPro g = GrupoResolucao(p, arq, tela, frequencias);
             if (g != null) l.Add(g);
 
             g = GrupoDe(p, arq, "video", "Vídeo", Icones.Video, 0);
@@ -415,7 +415,7 @@ namespace Sato_fps
             return g;
         }
 
-        static GrupoPro GrupoResolucao(Pro p, Arquivos arq, Func<int, int, List<int>> frequencias)
+        static GrupoPro GrupoResolucao(Pro p, Arquivos arq, InfoMonitor tela, Func<int, int, List<int>> frequencias)
         {
             int w, h;
             if (!Resolucao(p, out w, out h)) return null;
@@ -423,18 +423,26 @@ namespace Sato_fps
             string texto = w + "x" + h;
             if (arq.Caminhos[0] == null) { g.Motivo = SemArquivo; g.Marcado = false; return g; }
             List<int> hzs = frequencias(w, h);
-            if (hzs.Count == 0) { g.Motivo = "O pro joga em " + texto + ", e o seu monitor não oferece essa resolução. " + Parecida(w, h, arq, frequencias); g.Marcado = false; return g; }
+            // o que nao pode e passar do tamanho do monitor; menor que ele o jogo desenha, mesmo fora da lista do driver
+            bool listada = hzs.Count > 0;
+            if (!listada && (w > tela.MaiorLargura || h > tela.MaiorAltura))
+            {
+                g.Motivo = "O pro joga em " + texto + ", maior que o seu monitor (" + tela.MaiorLargura + "x" + tela.MaiorAltura + "). " + Parecida(w, h, arq, frequencias);
+                g.Marcado = false; return g;
+            }
+            int hz = listada ? hzs.Max() : tela.HzMax;
 
             var i = new ItemPro { Rotulo = "Resolução", Meu = arq.Le(0, "setting.defaultres") + "x" + arq.Le(0, "setting.defaultresheight"), Dele = texto };
             arq.Poe(i, 0, "setting.defaultres", w.ToString()); arq.Poe(i, 0, "setting.defaultresheight", h.ToString());
             double r = (double)w / h;
             arq.Poe(i, 0, "setting.aspectratiomode", r < 1.45 ? "0" : r < 1.69 ? "2" : "1");        // 4:3, 16:10, 16:9
+            if (!listada) i.Aviso = "A sua placa não lista esta resolução. Se o jogo abrir em outra, crie ela no programa da placa de vídeo.";
             g.Itens.Add(i);
 
-            i = new ItemPro { Rotulo = "Frequência", Dele = hzs.Max() + " Hz (o máximo do seu monitor)" };
+            i = new ItemPro { Rotulo = "Frequência", Dele = hz + " Hz (o máximo do seu monitor)" };
             int den = Math.Max(1, Cs2Config.Inteiro(arq.Dados[0], "setting.refreshrate_denominator"));
             i.Meu = Cs2Config.Inteiro(arq.Dados[0], "setting.refreshrate_numerator") / den + " Hz";
-            arq.Poe(i, 0, "setting.refreshrate_numerator", hzs.Max().ToString()); arq.Poe(i, 0, "setting.refreshrate_denominator", "1");
+            arq.Poe(i, 0, "setting.refreshrate_numerator", hz.ToString()); arq.Poe(i, 0, "setting.refreshrate_denominator", "1");
             g.Itens.Add(i);
 
             string modo = (p.Campo("cs2_video_settings", "display_mode") ?? "").ToLowerInvariant();
@@ -462,8 +470,7 @@ namespace Sato_fps
                 if (Math.Abs((double)a / b - (double)w / h) > 0.02 || (melhorH > 0 && Math.Abs(b - h) >= Math.Abs(melhorH - h)) || frequencias(a, b).Count == 0) continue;
                 melhorW = a; melhorH = b;
             }
-            if (melhorH == 0) return "Dá para criar no programa da placa de vídeo.";
-            return "A mais perto com a mesma proporção é " + melhorW + "x" + melhorH + ": dá para escolher dentro do jogo.";
+            return melhorH == 0 ? "" : "A mais perto com a mesma proporção é " + melhorW + "x" + melhorH + ": dá para escolher dentro do jogo.";
         }
 
         // Para o mouse andar igual: o que importa e o DPI vezes a sensibilidade
