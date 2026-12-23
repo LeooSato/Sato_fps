@@ -1,0 +1,14 @@
+# gerado pelo compilar.ps1
+saida/
+# o original pesado do icone (o que vale e o icone.png)
+icone-original.webp
+# chaves nunca entram no repositorio
+*.chave
+*.pfx
+*.snk
+*chave*.xml
+*chave*.bin
+# sobras
+*.log
+*.user
+.vs/

@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Sato_fps.Ui
+{
+    // Sato_fps.exe --capturas <pasta>: salva cada tela em PNG, so lendo o PC (para conferir o visual)
+    public static class Capturas
+    {
+        class Tamanho
+        {
+            public string Nome; public double W, H, Escala;
+            public Tamanho(string nome, double w, double h, double escala) { Nome = nome; W = w; H = h; Escala = escala; }
+        }
+
+        public static void Prepara(Application app, Principal p, string pasta)
+        {
+            Directory.CreateDirectory(pasta);
+            Window j = p.Janela;
+            j.ShowActivated = false;
+            j.ShowInTaskbar = false;
+            j.WindowStartupLocation = WindowStartupLocation.Manual;
+            j.Left = SystemParameters.VirtualScreenLeft - 5000;
+            j.Top = SystemParameters.VirtualScreenTop;
+            j.Loaded += async (s, e) =>
+            {
+                try { await Roda(p, pasta); }
+                catch (Exception ex) { File.WriteAllText(Path.Combine(pasta, "erro.txt"), ex.ToString()); }
+                app.Shutdown();
+            };
+        }
+
+        static async Task Roda(Principal p, string pasta)
+        {
+            var tamanhos = new[] { new Tamanho("100", 1200, 780, 1.0), new Tamanho("150", 1150, 660, 1.5) };
+            foreach (Pagina pg in p.Paginas.ToList())
+            {
+                var ajustes = pg as PaginaAjustes;
+                string[] abas = ajustes != null ? new[] { Catalogo.Recomendados, Catalogo.Populares } : new string[] { null };
+                foreach (string aba in abas)
+                {
+                    if (ajustes != null) ajustes.Aba = aba;
+                    string nome = pg.Id + (aba == Catalogo.Populares ? "-populares" : "");
+                    foreach (Tamanho t in tamanhos)
+                    {
+                        p.Janela.Width = t.W; p.Janela.Height = t.H;
+                        p.Vai(pg.Id);
+                        await Espera(pg);
+                        Salva(p, t.W, t.H, t.Escala, Path.Combine(pasta, nome + "-" + t.Nome + ".png"));
+                    }
+                    p.Janela.Width = 1200; p.Janela.Height = 780;
+                    p.Vai(pg.Id);
+                    await Espera(pg);
+                    SalvaInteira(p, Path.Combine(pasta, nome + "-inteira.png"));
+                }
+            }
+
+            p.Janela.Width = 1200; p.Janela.Height = 780;
+            p.Vai("ajustes");
+            await Espera(p.Atual);
+            var corpo = U.Pilha(U.Texto("Estes ainda não estão ativos. Desmarque o que não quiser:", "TxtCorpo"));
+            foreach (string t in new[] { "Gravação do Xbox desligada", "Dicas, sugestões e anúncios" })
+            {
+                var cb = new System.Windows.Controls.CheckBox();
+                cb.Style = U.Estilo("Marcar"); cb.IsChecked = true; cb.Margin = new Thickness(0, 10, 0, 0);
+                cb.Content = U.Texto(t, "TxtCorpo");
+                corpo.Children.Add(cb);
+            }
+            var ignora = p.Pergunta("Aplicar os recomendados", corpo, "Aplicar", "Cancelar", "normal", Icones.Raio);
+            await Task.Delay(500);
+            Salva(p, 1200, 780, 1.0, Path.Combine(pasta, "dialogo-100.png"));
+            p.Cancela();
+            p.Ocupado("Criando um ponto de restauração do Windows antes da primeira mudança de hoje. Pode levar até um minuto...");
+            await Task.Delay(500);
+            Salva(p, 1200, 780, 1.0, Path.Combine(pasta, "aguarde-100.png"));
+            p.Cancela();
+            p.Avisa("Dicas, sugestões e anúncios: aplicado.", "verde");
+            await Task.Delay(500);
+            Salva(p, 1200, 780, 1.0, Path.Combine(pasta, "aviso-100.png"));
+
+            // modo hard com um jogo de exemplo (so a pergunta: nada fecha)
+            var cs = new JogoAberto(); cs.Pid = -1; cs.Processo = "cs2"; cs.Nome = "Counter-Strike 2"; cs.Pontos = 200;
+            cs.Caminho = @"C:\Jogos\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe";
+            cs.Motivo = "jogo conhecido, instalado por um launcher de jogos, ocupa a tela inteira";
+            var outro = new JogoAberto(); outro.Pid = -1; outro.Processo = "javaw"; outro.Nome = "Minecraft"; outro.Pontos = 0;
+            p.Vai("inicio");
+            await Espera(p.Atual);
+            var ignora2 = ModoHardUi.Janela(p, new List<JogoAberto> { cs, outro }, new ModoHardUi.Escolha());
+            await Task.Delay(2500);
+            Salva(p, 1200, 780, 1.0, Path.Combine(pasta, "hard-100.png"));
+            p.Cancela();
+        }
+
+        static async Task Espera(Pagina pg)
+        {
+            try { await pg.Pronta; } catch { }
+            await Task.Delay(600);
+        }
+
+        static void Salva(Principal p, double w, double h, double escala, string arquivo)
+        {
+            p.Janela.UpdateLayout();
+            var rtb = new RenderTargetBitmap((int)Math.Round(w * escala), (int)Math.Round(h * escala), 96 * escala, 96 * escala, PixelFormats.Pbgra32);
+            var fundo = new DrawingVisual();
+            using (DrawingContext dc = fundo.RenderOpen()) dc.DrawRectangle(U.Cor("Fundo"), null, new Rect(0, 0, w, h));
+            rtb.Render(fundo);
+            rtb.Render(p.Raiz);
+            Grava(rtb, arquivo);
+        }
+
+        static void SalvaInteira(Principal p, string arquivo)
+        {
+            p.Janela.UpdateLayout();
+            FrameworkElement c = p.Conteudo;
+            double cw = c.ActualWidth, ch = c.ActualHeight;
+            Vector desl = VisualTreeHelper.GetOffset(c);      // o VisualBrush inclui a margem do elemento
+            double w = cw + 80, h = ch + 56;
+            var rtb = new RenderTargetBitmap((int)Math.Ceiling(w), (int)Math.Ceiling(h), 96, 96, PixelFormats.Pbgra32);
+            var dv = new DrawingVisual();
+            using (DrawingContext dc = dv.RenderOpen())
+            {
+                dc.DrawRectangle(U.Cor("Fundo"), null, new Rect(0, 0, w, h));
+                var vb = new VisualBrush(c);
+                vb.Stretch = Stretch.None;
+                vb.ViewboxUnits = BrushMappingMode.Absolute; vb.Viewbox = new Rect(desl.X, desl.Y, cw, ch);
+                vb.ViewportUnits = BrushMappingMode.Absolute; vb.Viewport = new Rect(40, 16, cw, ch);
+                dc.DrawRectangle(vb, null, new Rect(40, 16, cw, ch));
+            }
+            rtb.Render(dv);
+            Grava(rtb, arquivo);
+        }
+
+        static void Grava(BitmapSource imagem, string arquivo)
+        {
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(imagem));
+            using (FileStream f = File.Create(arquivo)) enc.Save(f);
+        }
+    }
+}

@@ -1,0 +1,119 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sato_fps" Width="1200" Height="780" MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Fundo}" Foreground="{StaticResource Texto}"
+        FontFamily="{StaticResource Fonte}" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                  CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+
+  <Grid x:Name="Raiz">
+    <Grid x:Name="Area">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="248"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- lateral -->
+      <Border Background="{StaticResource Lateral}" BorderBrush="{StaticResource Borda}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="16,16,16,16">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,28">
+            <Image x:Name="Logo" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="Sato_fps" FontFamily="{StaticResource FonteTitulo}" FontSize="18" FontWeight="SemiBold"/>
+              <TextBlock Text="Otimização para jogos" Style="{StaticResource TxtLegenda}"/>
+            </StackPanel>
+          </StackPanel>
+
+          <Border x:Name="Rodape" DockPanel.Dock="Bottom" Background="{StaticResource Cartao}" BorderBrush="{StaticResource Borda}"
+                  BorderThickness="1" CornerRadius="12" Padding="12,10">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="RodapeIcone" Style="{StaticResource TxtIcone}" FontSize="16" Margin="2,0,10,0"/>
+              <StackPanel Grid.Column="1">
+                <TextBlock x:Name="RodapeTitulo" FontSize="13" FontWeight="SemiBold"/>
+                <TextBlock x:Name="RodapeTexto" Style="{StaticResource TxtLegenda}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <StackPanel x:Name="Menu" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+        </DockPanel>
+      </Border>
+
+      <!-- conteudo -->
+      <Grid Grid.Column="1">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="40"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <Button x:Name="BtnMin" Style="{StaticResource BtnJanela}" Content="&#xE921;" ToolTip="Minimizar"/>
+          <Button x:Name="BtnMax" Style="{StaticResource BtnJanela}" Content="&#xE922;" ToolTip="Maximizar"/>
+          <Button x:Name="BtnFechar" Style="{StaticResource BtnFechar}" Content="&#xE8BB;" ToolTip="Fechar"/>
+        </StackPanel>
+
+        <StackPanel x:Name="Faixas" Grid.Row="1" Margin="40,0,40,0"/>
+
+        <ScrollViewer x:Name="Rolagem" Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
+          <ContentControl x:Name="Conteudo" Margin="40,8,40,40" Focusable="False" MaxWidth="1280"/>
+        </ScrollViewer>
+
+        <!-- aviso rapido -->
+        <Border x:Name="Aviso" Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="40,0,40,28"
+                Background="{StaticResource Chip}" BorderBrush="{StaticResource Borda}" BorderThickness="1"
+                CornerRadius="12" Padding="16,12" MaxWidth="640" Visibility="Collapsed">
+          <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.45" Color="#000000"/>
+          </Border.Effect>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="AvisoIcone" Style="{StaticResource TxtIcone}" FontSize="16" Margin="0,1,12,0" VerticalAlignment="Top"/>
+            <TextBlock x:Name="AvisoTexto" Grid.Column="1" Style="{StaticResource TxtCorpo}"/>
+            <Button x:Name="AvisoFechar" Grid.Column="2" Style="{StaticResource BtnFantasma}" MinHeight="28" Padding="6"
+                    Margin="12,-4,-6,-4" VerticalAlignment="Top" ToolTip="Fechar aviso">
+              <TextBlock Style="{StaticResource TxtIcone}" Text="&#xE711;" FontSize="11"/>
+            </Button>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- dialogo e "aguarde" -->
+    <Grid x:Name="Camada" Visibility="Collapsed" Background="#C0070714">
+      <Border x:Name="Caixa" Background="{StaticResource Cartao}" BorderBrush="{StaticResource Borda}" BorderThickness="1"
+              CornerRadius="16" Padding="28,24" MinWidth="380" MaxWidth="560" Margin="32"
+              HorizontalAlignment="Center" VerticalAlignment="Center" KeyboardNavigation.TabNavigation="Cycle">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="40" ShadowDepth="10" Opacity="0.5" Color="#000000"/>
+        </Border.Effect>
+        <DockPanel>
+          <StackPanel x:Name="CaixaTopo" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <Border x:Name="CaixaIcone" Width="36" Height="36" CornerRadius="9" Margin="0,0,14,0" Visibility="Collapsed">
+              <TextBlock x:Name="CaixaGlifo" Style="{StaticResource TxtIcone}" FontSize="17"/>
+            </Border>
+            <TextBlock x:Name="CaixaTitulo" Style="{StaticResource TxtSecao}" FontSize="18" VerticalAlignment="Center"/>
+          </StackPanel>
+          <StackPanel x:Name="CaixaBotoes" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0"/>
+          <ScrollViewer x:Name="CaixaRolagem" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <ContentControl x:Name="CaixaCorpo" Focusable="False"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

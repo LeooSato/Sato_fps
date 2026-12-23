@@ -1,0 +1,66 @@
+﻿Sato_fps 1.0 - otimização do Windows para jogos
+=================================================
+
+COMO ABRIR
+1. Extraia o Sato_fps.exe do .zip para uma pasta (ex.: Documentos).
+2. Dê dois cliques. O Windows pede permissão de administrador: aceite.
+   Sem administrador o app abre só para ver.
+
+AVISO DO WINDOWS (SmartScreen)
+O app não tem assinatura digital paga, então o Windows pode mostrar
+"O Windows protegeu o computador". Clique em "Mais informações" e depois
+em "Executar assim mesmo". Alguns antivírus desconfiam de qualquer
+otimizador. O Sato_fps não acessa a internet e não envia nada.
+
+O QUE ELE FAZ
+- Ajustes do Windows: recomendados e populares. Cada cartão diz o que
+  esperar; os populares da internet sem ganho medido vêm marcados.
+- Efeitos visuais: Melhor visual, Equilibrado, Desempenho ou Personalizado.
+- Inicialização e limpeza: apps que abrem com o Windows e limpeza de
+  temporários, Windows Update, logs, despejos de travamento, Lixeira,
+  cache de shaders (AMD, NVIDIA, Intel e DirectX), restos do instalador
+  do driver e caches da Steam, do Discord e dos navegadores. O que você
+  marcar fica lembrado. Também dá para desligar a hibernação (libera
+  vários GB e tem Desfazer).
+  Limpar o cache de shaders não dá FPS: os jogos engasgam nas primeiras
+  partidas até montar tudo de novo. Vale depois de atualizar o driver
+  (o app avisa quando ele muda) ou quando um jogo começa a engasgar.
+- Modo hard (na tela Início): um clique fecha todos os programas e
+  deixa só o jogo, o launcher dele, o anti-cheat e os programas de som e
+  de controle. O jogo aberto já vem marcado; dá para manter o Discord.
+  Também existe como opção dentro do modo jogo do CS2 e do Valorant.
+- CS2 e Valorant (se estiverem instalados): confere o vídeo do jogo,
+  corrige o que dá, modo jogo e medição de FPS (média e 1% low).
+- Discord (se estiver instalado): aceleração por hardware, como desligar
+  a sobreposição e, no modo jogo, Discord e TeamSpeak abaixo do jogo.
+- Medir FPS: mede qualquer jogo em DirectX 9 a 12, sem instalar nada e
+  sem mexer no jogo. Vulkan e OpenGL não aparecem.
+- Teste de memória: abre o Diagnóstico de Memória do Windows e mostra o
+  último resultado na tela Início.
+- Restaurar: desfaz um ajuste ou tudo de uma vez.
+
+SE ALGO NÃO FUNCIONAR
+Ajuda > Salvar relatório. Gera um .txt com o hardware, o estado de cada
+ajuste e as últimas ações do app (sem senha, conta da Steam ou nome do
+seu usuário do Windows). Mande esse arquivo para quem te passou o app.
+
+COMO DESFAZER
+- No app: botão Desfazer em cada cartão, ou Restaurar > Desfazer todas.
+- Sem abrir a janela (até no Modo de Segurança), num Prompt de Comando
+  como administrador:   Sato_fps.exe --desfazer-tudo
+- Pelo Windows: o ponto de restauração criado antes da primeira mudança
+  de cada dia.
+
+O QUE ELE NÃO FAZ
+Não desliga Integridade da memória, TPM nem Secure Boot (FACEIT e
+Vanguard exigem), Defender, Firewall, SmartScreen, UAC nem o Windows
+Update de vez. Não abre com o Windows.
+
+ARQUIVOS
+Os valores de antes ficam em C:\ProgramData\Sato_fps\originais.json,
+junto com acoes.log, config.json e medicoes-fps.csv.
+
+REQUISITOS
+Windows 10 22H2 ou Windows 11, 64 bits. Nada para instalar.
+Overclock da placa de vídeo no modo jogo: só placas AMD.
+Medir FPS, modo jogo e modo hard precisam do app aberto como administrador.
