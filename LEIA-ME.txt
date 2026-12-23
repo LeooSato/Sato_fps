@@ -22,6 +22,8 @@ a nova não abrir.
 O QUE ELE FAZ
 - Ajustes do Windows: recomendados e populares. Cada cartão diz o que
   esperar; os populares da internet sem ganho medido vêm marcados.
+  Tem busca, e dá para exportar os seus ajustes num arquivo para um amigo
+  importar: ele vê o que vai mudar antes de aplicar.
 - Efeitos visuais: Melhor visual, Equilibrado, Desempenho ou Personalizado.
 - Inicialização e limpeza: apps que abrem com o Windows e limpeza de
   temporários, Windows Update, logs, despejos de travamento, Lixeira,
