@@ -47,11 +47,13 @@ namespace Sato_fps.Ui
             {
                 if (!Quer(pg.Id)) continue;
                 var ajustes = pg as PaginaAjustes;
-                string[] abas = ajustes != null ? new[] { Catalogo.Recomendados, Catalogo.Populares } : new string[] { null };
+                bool lab = pg is PaginaLaboratorio;
+                string[] abas = ajustes != null ? new[] { Catalogo.Recomendados, Catalogo.Populares } : lab ? ExemplosLab.Estados : new string[] { null };
                 foreach (string aba in abas)
                 {
                     if (ajustes != null) ajustes.Aba = aba;
-                    string nome = pg.Id + (aba == Catalogo.Populares ? "-populares" : "");
+                    if (lab) ExemplosLab.Poe(aba);
+                    string nome = pg.Id + (lab ? "-" + aba : aba == Catalogo.Populares ? "-populares" : "");
                     foreach (Tamanho t in tamanhos)
                     {
                         p.Janela.Width = t.W; p.Janela.Height = t.H;
@@ -65,6 +67,12 @@ namespace Sato_fps.Ui
                     SalvaInteira(p, Path.Combine(pasta, nome + "-inteira.png"));
                 }
                 if (ajustes != null) await Ajustes(p, ajustes, pasta, tamanhos);
+                if (!lab) continue;
+                ExemplosLab.Poe("escolher");        // o selo "Testado no seu PC" nos cartoes
+                p.Vai("ajustes");
+                await Espera(p.Atual);
+                SalvaInteira(p, Path.Combine(pasta, "laboratorio-selo-inteira.png"));
+                ExemplosLab.Poe(null);
             }
 
             if (Quer("jogar")) await Hard(p, pasta);

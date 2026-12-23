@@ -43,6 +43,12 @@ namespace Sato_fps
                     try { MedirQualquer.Roda(); } catch (Exception e) { Log.Escreve("fps", "erro", e.ToString()); }
                     return 0;
                 }
+                if (Tem("--laboratorio"))
+                {
+                    PreparaDados();
+                    try { return Laboratorio.Roda(); } catch (Exception e) { Log.Escreve("lab", "erro", e.ToString()); }
+                    return 1;
+                }
                 if (Tem("--diagnostico"))
                 {
                     PreparaDados(); Sistema.Inicia(); Backup.Carrega();
@@ -144,6 +150,7 @@ namespace Sato_fps
             if (temValorant) paginas.Add(valorant);
             if (temLol) paginas.Add(lol);
             paginas.Add(fps);
+            paginas.Add(new PaginaLaboratorio());
             paginas.Add(new PaginaAjustes());
             paginas.Add(new PaginaEfeitos());
             paginas.Add(new PaginaInicializacao());
@@ -155,7 +162,7 @@ namespace Sato_fps
             Principal.Vitrine = capturas != null && Tem("--vitrine");
             var p = new Principal(paginas.OrderBy(x => Array.IndexOf(grupos, x.Grupo)).ToList());
 
-            string inicial = Valor("--pagina") ?? "inicio";
+            string inicial = Valor("--pagina") ?? (capturas == null && Laboratorio.EsperandoContinuar() ? "laboratorio" : "inicio");
             if (inicial == "cs2") cs2.MostrarResultado = true;
             if (inicial == "valorant") valorant.MostrarResultado = true;
             if (inicial == "lol") lol.MostrarResultado = true;
@@ -214,7 +221,7 @@ namespace Sato_fps
             if (!Sistema.EhAdmin) return;
             try
             {
-                if (MedirQualquer.Atual() != null || File.Exists(ModoJogo.ArquivoSessao)) return;
+                if (MedirQualquer.Atual() != null || Laboratorio.Rodando() != null || File.Exists(ModoJogo.ArquivoSessao)) return;
                 MedidorFps.Para(MedidorFps.NomeSessao);
             }
             catch { }

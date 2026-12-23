@@ -137,6 +137,8 @@ namespace Sato_fps.Ui
             selos.Margin = new Thickness(0, 12, 0, 0);
             foreach (string ef in a.Efeitos ?? new string[0]) selos.Children.Add(U.SeloEfeito(ef));
             if (a.Prova != null) selos.Children.Add(U.SeloProva(a.Prova));
+            Experimento testado = Laboratorio.UltimoDe(a.Id);
+            if (testado != null) selos.Children.Add(PaginaLaboratorio.SeloTestado(testado));
             if (s.Reiniciar) selos.Children.Add(U.Selo("Reinicie o PC", "ambar", Icones.Restaurar));
             else if (a.PedeReinicio && s.Estado == Estado.Disponivel) selos.Children.Add(U.Selo("Pede reiniciar", "neutro", Icones.Restaurar));
             if (selos.Children.Count > 0) corpo.Children.Add(selos);
