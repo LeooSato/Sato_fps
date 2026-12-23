@@ -489,6 +489,15 @@ namespace Sato_fps
             }
             catch (Exception e) { sb.AppendLine("CS2: erro " + e.Message); }
 
+            Linha(sb, "Jogos", () => string.Join(", ", Biblioteca.Lista(false).GroupBy(j => j.Launcher).Select(g => g.Key + " " + g.Count())));
+            Linha(sb, "League of Legends", () =>
+            {
+                LolInfo lol = Lol.Acha();
+                if (!lol.Instalado) return "não encontrado";
+                var partidas = Lol.Partidas(lol); ResumoLol r = Lol.Resume(partidas);
+                return partidas.Count + " partidas, mediana " + Math.Round(r.Fps) + " FPS, oscilação " + r.Oscilacao.ToString("0.0") + " ms, ping " + Math.Round(r.Ping) + " ms, limite " +
+                       Lol.NomeLimite(Ini.Le(lol.Cfg, Lol.Secao, "FrameCapType")) + ", " + Lol.NomeModo(Ini.Le(lol.Cfg, "General", "WindowMode")).ToLowerInvariant();
+            });
             try
             {
                 ValorantInfo va = Valorant.Acha();
