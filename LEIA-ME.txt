@@ -58,6 +58,10 @@ O QUE ELE FAZ
   a 5 vezes antes e depois (Ctrl+Shift+F10, 60 segundos cada) e diz se
   melhorou, piorou, ficou igual ou não deu para saber. Use uma cena que dê
   para repetir, como o treino: partida online varia demais.
+- Saúde do PC: desligamentos inesperados, boost do processador, SSD,
+  memória, driver, Resizable BAR e rede, com o que fazer em cada caso. Só
+  lê. O teste de travadinhas aponta em 30 segundos o driver que mais
+  segura o processador (feche os jogos antes).
 - Teste de memória: abre o Diagnóstico de Memória do Windows e mostra o
   último resultado na tela Início.
 - Restaurar: desfaz um ajuste ou tudo de uma vez.
@@ -81,9 +85,11 @@ Update de vez. Não abre com o Windows.
 
 ARQUIVOS
 Os valores de antes ficam em C:\ProgramData\Sato_fps\originais.json,
-junto com acoes.log, config.json e medicoes-fps.csv.
+junto com acoes.log, config.json, medicoes-fps.csv, laboratorio.json e a
+pasta partidas (até 60 partidas ou 200 MB).
 
 REQUISITOS
 Windows 10 22H2 ou Windows 11, 64 bits. Nada para instalar.
 Overclock da placa de vídeo no modo jogo: só placas AMD.
-Medir FPS, modo jogo e modo hard precisam do app aberto como administrador.
+Medir FPS, Laboratório, teste de travadinhas, modo jogo e modo hard
+precisam do app aberto como administrador.

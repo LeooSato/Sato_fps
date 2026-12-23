@@ -4,7 +4,7 @@
 
 Otimizador de Windows para jogos que **mostra o que funciona e o que não funciona**. Um `.exe` só, em português, sem instalar nada.
 
-![Tela inicial](docs/inicio.png)
+![Página de ajustes, com o efeito esperado e a prova de cada um](docs/ajustes.png)
 
 ## Baixar
 
@@ -26,8 +26,13 @@ Funciona no Windows 10 22H2 e no Windows 11, 64 bits, com placa AMD, NVIDIA ou I
 | **Saúde do PC** | Quedas, driver, disco, memória, rede e um teste de travadinhas. Só leitura |
 | **Limpeza** | Temporários, shaders, restos de driver, caches da Steam, do Discord e dos navegadores |
 
-![Laboratório](docs/laboratorio.png)
-![Uma partida medida](docs/partida.png)
+**O Laboratório** (números de exemplo, não é um resultado medido):
+
+![Resultado de um teste no Laboratório, com dados de exemplo](docs/laboratorio.png)
+
+**Uma partida medida** (também de exemplo):
+
+![Gráfico do tempo de quadro de uma partida de exemplo](docs/partida.png)
 
 ## O que ele não faz
 

@@ -5,6 +5,9 @@
 - **Laboratório:** escolha um ajuste ou o modo hard e descubra se ele funciona no seu PC. O app mede o jogo antes e depois e diz se melhorou, piorou, ficou igual ou se não deu para saber. Ctrl+Shift+F10 mede 60 segundos sem sair do jogo.
 - **Cada partida medida fica guardada,** com gráfico do tempo de quadro, engasgos marcados, sensores da placa e do processador e quem limita o FPS. "Salvar imagem" gera um PNG sem dados pessoais para mandar aos amigos.
 - **Detetive de engasgos:** mostra qual programa estava gastando mais quando o jogo engasgou.
+- **Saúde do PC:** linha do tempo dos desligamentos inesperados, boost do processador, SSD, memória, driver, Resizable BAR e rede, com o que cada coisa significa e o que fazer. Só lê, não muda nada.
+- **Teste de travadinhas:** em 30 segundos aponta o driver que mais segura o processador.
+- Se o PC desligou sozinho há pouco tempo, o app não sugere mais overclock nem perfil de memória.
 - **Sete ajustes novos:** janela das teclas de aderência, Edge e Chrome em segundo plano, Widgets, sugestões da internet na pesquisa, placa de vídeo certa em cada jogo, economia de energia da placa de rede e MPO.
 - **Busca nos ajustes:** digite uma palavra e veja o que combina nas duas abas. "Só os que faltam" mostra o que ainda dá para aplicar.
 - **Perfil para os amigos:** exporte a sua lista de ajustes num arquivo. Quem importa vê o que vai mudar antes de aplicar.
