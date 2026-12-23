@@ -28,6 +28,8 @@ namespace Sato_fps
         public string ConsultaAtualizacao { get; set; }     // dia da ultima consulta
         public string VersaoPulada { get; set; }     // "Pular esta versao"
 
+        public int Dpi { get; set; }                 // do mouse, para converter a sensibilidade de um pro; 0 = nao sei
+
         public Config()
         {
             Manter = new List<string>(); Fechar = new List<string>();

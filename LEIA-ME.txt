@@ -14,10 +14,10 @@ otimizador.
 
 INTERNET E ATUALIZAÇÃO
 O app só usa a internet para ver, no máximo uma vez por dia, se saiu
-versão nova no GitHub, e para baixar quando você clicar em Atualizar
-agora. Não envia nada do seu PC. Dá para desligar em Ajuda. A versão
-nova só é aceita com a assinatura do autor, e a anterior volta sozinha se
-a nova não abrir.
+versão nova no GitHub (dá para desligar em Ajuda), para baixar quando você
+clicar em Atualizar agora e para abrir a página do pro que você pedir na
+tela do CS2. Não envia nada do seu PC. A versão nova só é aceita com a
+assinatura do autor, e a anterior volta sozinha se a nova não abrir.
 
 O QUE ELE FAZ
 - Ajustes do Windows: recomendados e populares. Cada cartão diz o que
@@ -34,6 +34,9 @@ O QUE ELE FAZ
   Limpar o cache de shaders não dá FPS: os jogos engasgam nas primeiras
   partidas até montar tudo de novo. Vale depois de atualizar o driver
   (o app avisa quando ele muda) ou quando um jogo começa a engasgar.
+- Config de um pro no CS2: cole o link do ProSettings, o nome do pro ou um
+  código de mira. O app mostra a sua config ao lado da do pro e grava só o
+  que você marcar, com o CS2 fechado. "Voltar para a minha config" desfaz.
 - Jogos: acha os jogos da Steam, Riot, Epic, EA, GOG e Xbox. "Jogar no
   hard" fecha tudo e abre o jogo. "Criar atalho" põe isso na área de
   trabalho: dois cliques, a confirmação do Windows e 3 segundos para

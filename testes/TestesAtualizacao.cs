@@ -23,6 +23,8 @@ namespace Sato_fps
             public string Endereco;
             bool fim;
 
+            public readonly Dictionary<string, string> Manda = new Dictionary<string, string>();       // caminho -> outro endereco
+
             public Servidor()
             {
                 porta.Start();
@@ -44,6 +46,13 @@ namespace Sato_fps
                             while (!string.IsNullOrEmpty(l = leitor.ReadLine())) { }
                             string caminho = (pedido ?? "GET / HTTP/1.1").Split(' ')[1];
                             byte[] corpo;
+                            string para;
+                            if (Manda.TryGetValue(caminho, out para))
+                            {
+                                byte[] r = Encoding.ASCII.GetBytes("HTTP/1.1 302 Found\r\nLocation: " + para + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                                s.Write(r, 0, r.Length);
+                                continue;
+                            }
                             bool achou = Arquivos.TryGetValue(caminho, out corpo);
                             if (!achou) corpo = new byte[0];
                             byte[] cab = Encoding.ASCII.GetBytes("HTTP/1.1 " + (achou ? "200 OK" : "404 Not Found") + "\r\nContent-Length: " + corpo.Length + "\r\nConnection: close\r\n\r\n");

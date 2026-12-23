@@ -321,7 +321,6 @@ namespace Sato_fps
         [Teste("cs2_video.txt numa copia")]
         static void TesteCs2Video()
         {
-            if (Cs2Config.Rodando()) { Console.WriteLine("    (CS2 aberto: teste do arquivo pulado)"); return; }
             string arq = Path.Combine(pasta, "cs2_video.txt");
             string texto = "\"video.cfg\"\n{\n\t\"setting.defaultres\"\t\t\"1152\"\n\t\"setting.refreshrate_numerator\"\t\t\"240\"\n\t\"setting.r_low_latency\"\t\t\"0\"\n}\n";
             File.WriteAllText(arq, texto, new UTF8Encoding(false));

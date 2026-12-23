@@ -94,36 +94,6 @@ namespace Sato_fps
         }
 
         // ---- internet ----
-        static byte[] Baixa(string url, long limite, Action<int> progresso, long esperado)
-        {
-            var req = (HttpWebRequest)WebRequest.Create(url);
-            req.UserAgent = "Sato_fps";                 // sem dado nenhum do PC
-            req.Timeout = 15000; req.ReadWriteTimeout = 30000;
-            req.AllowAutoRedirect = true; req.MaximumAutomaticRedirections = 5;
-            req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.BypassCache);
-            using (var resp = (HttpWebResponse)req.GetResponse())
-            {
-                if (url.StartsWith("https:", StringComparison.OrdinalIgnoreCase) && resp.ResponseUri.Scheme != "https")
-                    throw new InvalidDataException("o download saiu da conexão segura");
-                using (Stream s = resp.GetResponseStream())
-                using (var m = new MemoryStream())
-                {
-                    var b = new byte[81920]; int n, ultimo = -1;
-                    while ((n = s.Read(b, 0, b.Length)) > 0)
-                    {
-                        m.Write(b, 0, n);
-                        if (m.Length > limite) throw new InvalidDataException("o download veio maior do que deveria");
-                        if (progresso != null && esperado > 0)
-                        {
-                            int pct = (int)Math.Min(100, m.Length * 100 / esperado);
-                            if (pct != ultimo) { ultimo = pct; progresso(pct); }
-                        }
-                    }
-                    return m.ToArray();
-                }
-            }
-        }
-
         public static string ExplicaErro(Exception e)
         {
             var w = e as WebException;
@@ -137,7 +107,7 @@ namespace Sato_fps
         // Pergunta ao GitHub qual e a ultima versao. Lanca excecao se nao der.
         public static Novidade Procura()
         {
-            string texto = Encoding.UTF8.GetString(Baixa(Base + "/latest/download/" + NomeArquivo, LimiteLista, null, 0));
+            string texto = Encoding.UTF8.GetString(Rede.Baixa(Base + "/latest/download/" + NomeArquivo, LimiteLista, null, 0));
             Novidade n = Abre(texto.TrimStart('\uFEFF'));
             try { if (Dados.Pasta != null && (Sistema.EhAdmin || Sistema.Simulado)) File.WriteAllText(Dados.Arquivo(NomeArquivo), texto, new UTF8Encoding(false)); } catch { }
             return n;
@@ -166,7 +136,7 @@ namespace Sato_fps
         public static byte[] BaixaExe(Novidade n, Action<int> progresso)
         {
             if (!MaisNova(n)) throw new InvalidDataException("a versão " + n.Versao + " não é mais nova que esta");
-            byte[] exe = Baixa(Base + "/download/v" + n.Versao + "/Sato_fps.exe", n.Tamanho, progresso, n.Tamanho);
+            byte[] exe = Rede.Baixa(Base + "/download/v" + n.Versao + "/Sato_fps.exe", n.Tamanho, progresso, n.Tamanho);
             Confere(n, exe);
             return exe;
         }

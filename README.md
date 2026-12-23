@@ -20,6 +20,7 @@ Funciona no Windows 10 22H2 e no Windows 11, 64 bits, com placa AMD, NVIDIA ou I
 |---|---|
 | **Modo hard** | Fecha todos os programas e deixa só o jogo, o launcher e o anti-cheat. Cada jogo pode ter um atalho na área de trabalho |
 | **Jogos** | Acha os jogos da Steam, Riot, Epic, EA, GOG e Xbox. CS2, Valorant e League of Legends têm painel próprio |
+| **Config de um pro no CS2** | Cole o link do ProSettings, o nome do pro ou um código de mira e veja a sua config ao lado da do pro: mira, resolução, vídeo, posição da arma, radar e sensibilidade no seu DPI. Você marca o que quer e volta para a sua quando quiser |
 | **Medir FPS** | Média, 1% low e engasgos de qualquer jogo em DirectX 9 a 12, com o gráfico da partida, sensores e o que mais usou o PC na hora dos engasgos |
 | **Laboratório** | Mede antes e depois de um ajuste e diz se melhorou, piorou ou deu na mesma no **seu** PC |
 | **Ajustes** | Cada cartão diz o que esperar, com o selo "Comprovado", "Efeito pequeno", "Sem efeito comprovado" ou "Pode piorar". Todos têm Desfazer |
@@ -39,7 +40,7 @@ Funciona no Windows 10 22H2 e no Windows 11, 64 bits, com placa AMD, NVIDIA ou I
 - Não desliga Integridade da Memória, TPM, Secure Boot, Defender, Firewall, SmartScreen nem UAC. FACEIT e Vanguard exigem parte disso, e nenhum compensa.
 - Não mexe em anti-cheat, não injeta nada em jogos e não instala driver.
 - Não abre com o Windows e não fica rodando em segundo plano, fora as medições que você ligar.
-- Não envia nada do seu PC. A internet serve só para ver, no máximo uma vez por dia, se há versão nova aqui no GitHub. Dá para desligar em Ajuda.
+- Não envia nada do seu PC. A internet serve só para duas coisas: ver, no máximo uma vez por dia, se há versão nova aqui no GitHub (dá para desligar em Ajuda) e abrir a página do pro que você pedir na tela do CS2.
 
 ## Desfazer
 
@@ -71,6 +72,11 @@ O programa sai em `saida\`. Os testes rodam sem administrador e não mudam nada 
 ## Atualizações assinadas
 
 Cada versão publicada leva uma lista assinada com uma chave RSA que não está no repositório. O app só aceita atualização com essa assinatura, com o tamanho e o SHA-256 certos e mais nova do que a instalada. Se a versão nova não abrir, a anterior volta sozinha.
+
+## Créditos
+
+- A config dos pros vem da página de cada um no [ProSettings.net](https://prosettings.net/), aberta só quando você pede. O app não traz nem guarda uma lista de pros, e não tem ligação com o site.
+- O formato do código de mira do CS2 foi documentado pelo projeto [csgo-sharecode](https://github.com/akiver/csgo-sharecode) (MIT).
 
 ## Licença
 

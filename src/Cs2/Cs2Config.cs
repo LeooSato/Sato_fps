@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -11,6 +12,7 @@ namespace Sato_fps
     public class Cs2Info
     {
         public string Steam, Pasta, Exe, Conta, ArquivoVideo;
+        public string ArquivoUsuario, ArquivoMaquina;       // mira, arma e sensibilidade; radar e interface
         public bool Instalado { get { return Exe != null; } }
     }
 
@@ -56,9 +58,17 @@ namespace Sato_fps
                 {
                     i.ArquivoVideo = arq;
                     i.Conta = new DirectoryInfo(arq).Parent.Parent.Parent.Parent.Name;
+                    i.ArquivoUsuario = AoLado(arq, "cs2_user_convars_0_slot0.vcfg");
+                    i.ArquivoMaquina = AoLado(arq, "cs2_machine_convars.vcfg");
                 }
             }
             return i;
+        }
+
+        static string AoLado(string arquivo, string nome)
+        {
+            string f = Path.Combine(Path.GetDirectoryName(arquivo), nome);
+            return File.Exists(f) ? f : null;
         }
 
         // Steam com o jogo em outro disco: steamapps\libraryfolders.vdf lista as bibliotecas
@@ -77,7 +87,8 @@ namespace Sato_fps
             return null;
         }
 
-        public static bool Rodando() { return Process.GetProcessesByName("cs2").Length > 0; }
+        public static bool AbertoSimulado;           // nos testes
+        public static bool Rodando() { return Sistema.Simulado ? AbertoSimulado : Process.GetProcessesByName("cs2").Length > 0; }
 
         static readonly Regex Linha = new Regex("\"([^\"]+)\"\\s+\"([^\"]*)\"");
 
@@ -89,13 +100,14 @@ namespace Sato_fps
             return d;
         }
 
-        // Muda um valor mantendo o resto do arquivo igual
+        // Muda um valor mantendo o resto do arquivo igual. A chave precisa abrir a linha: nome de jogador nao confunde.
         public static void Muda(string arquivo, string chave, string valor)
         {
             string texto = File.ReadAllText(arquivo);
-            var rx = new Regex("(\"" + Regex.Escape(chave) + "\"\\s+\")([^\"]*)(\")", RegexOptions.IgnoreCase);
+            var rx = new Regex("^([ \\t]*\"" + Regex.Escape(chave) + "\"[ \\t]+\")([^\"\\r\\n]*)(\")", RegexOptions.IgnoreCase | RegexOptions.Multiline);
             if (rx.IsMatch(texto))
                 texto = rx.Replace(texto, m => m.Groups[1].Value + valor + m.Groups[3].Value, 1);
+            else if (EhVcfg(arquivo)) throw new InvalidDataException("o CS2 não tem mais o campo " + chave);
             else
             {
                 string fimLinha = texto.Contains("\r\n") ? "\r\n" : "\n";
@@ -109,16 +121,19 @@ namespace Sato_fps
         public static void Remove(string arquivo, string chave)
         {
             string texto = File.ReadAllText(arquivo);
-            var rx = new Regex("[ \\t]*\"" + Regex.Escape(chave) + "\"\\s+\"[^\"]*\"[ \\t]*\\r?\\n?", RegexOptions.IgnoreCase);
+            var rx = new Regex("^[ \\t]*\"" + Regex.Escape(chave) + "\"[ \\t]+\"[^\"\\r\\n]*\"[ \\t]*\\r?\\n?", RegexOptions.IgnoreCase | RegexOptions.Multiline);
             File.WriteAllText(arquivo, rx.Replace(texto, "", 1), new UTF8Encoding(false));
         }
 
         // Copia do arquivo antes da primeira mudanca do app
         public static void Copia(string arquivo)
         {
-            string copia = Path.Combine(Path.GetDirectoryName(arquivo), "cs2_video.antes-do-sato_fps.txt");
+            string copia = Path.Combine(Path.GetDirectoryName(arquivo), Path.GetFileNameWithoutExtension(arquivo) + ".antes-do-sato_fps.txt");
             if (!File.Exists(copia)) File.Copy(arquivo, copia);
         }
+
+        // Os .vcfg tem um bloco dentro do outro e o jogo decide o que existe la: o app so troca valor que ja esta no arquivo
+        public static bool EhVcfg(string arquivo) { return arquivo.EndsWith(".vcfg", StringComparison.OrdinalIgnoreCase); }
 
         public static string ModoTela(Dictionary<string, string> v)
         {
@@ -181,7 +196,7 @@ namespace Sato_fps
         }
     }
 
-    // Um valor do cs2_video.txt
+    // Um valor do cs2_video.txt ou dos .vcfg do CS2
     public class OpCs2 : Op
     {
         public string Arquivo, Item, Valor;
@@ -194,7 +209,21 @@ namespace Sato_fps
         public override bool NoAlvo()
         {
             string v;
-            return Cs2Config.Le(Arquivo).TryGetValue(Item, out v) && v == Valor;
+            return Cs2Config.Le(Arquivo).TryGetValue(Item, out v) && MesmoValor(v, Valor);
+        }
+
+        // O jogo regrava do jeito dele: 1 ou 1.000000, true ou 1
+        public static bool MesmoValor(string a, string b)
+        {
+            if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return true;
+            double x, y;
+            return Numero(a, out x) && Numero(b, out y) && Math.Abs(x - y) < 0.0005;
+        }
+
+        static bool Numero(string s, out double v)
+        {
+            if (s == "true" || s == "false") { v = s == "true" ? 1 : 0; return true; }
+            return double.TryParse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out v);
         }
 
         public override Original Captura()
@@ -218,6 +247,7 @@ namespace Sato_fps
             if (Cs2Config.Rodando()) throw new InvalidOperationException("feche o CS2 antes");
             string[] p = o.Alvo.Split('|');
             if (!File.Exists(p[0])) return;
+            if (Cs2Config.EhVcfg(p[0]) && !Cs2Config.Le(p[0]).ContainsKey(p[1])) return;        // o jogo tirou o campo: nada para voltar
             if (o.Existia) Cs2Config.Muda(p[0], p[1], o.Valor);
             else Cs2Config.Remove(p[0], p[1]);
         }

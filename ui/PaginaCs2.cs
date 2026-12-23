@@ -25,6 +25,8 @@ namespace Sato_fps.Ui
         Cs2Info cs;
         ContentControl lugarResultado, lugarVideo, lugarMedicoes;
         ModoJogoUi modo;
+        ConfigProUi pro;
+        public Pro ExemploPro;              // nas capturas
 
         class DadosVideo
         {
@@ -57,6 +59,10 @@ namespace Sato_fps.Ui
             lugarVideo.Content = U.Cartao(U.Carregando("Lendo o vídeo do CS2..."));
             raiz.Children.Add(lugarVideo);
 
+            if (pro == null) pro = new ConfigProUi(P, CarregaVideo);
+            if (ExemploPro != null) pro.Atual = ExemploPro;
+            raiz.Children.Add(pro.Monta());
+
             raiz.Children.Add(U.Secao("Modo jogo",
                 "Fecha o que pesa, para serviços que não fazem falta e abre o CS2. Quando o jogo fecha, desfaz o overclock e guarda o FPS."));
             modo = new ModoJogoUi(P, Jogo.Cs2);
@@ -68,7 +74,7 @@ namespace Sato_fps.Ui
             lugarMedicoes.Content = U.Cartao(U.Carregando("Lendo as medições..."));
             raiz.Children.Add(lugarMedicoes);
 
-            Pronta = Task.WhenAll(CarregaVideo(), modo.Carrega(),
+            Pronta = Task.WhenAll(CarregaVideo(), pro.Carrega(), modo.Carrega(),
                 MedicoesUi.Carrega(lugarMedicoes, lugarResultado, "CS2", MostrarResultado,
                     "Ligue \"Medir o FPS da partida\" e jogue. O resultado aparece aqui quando o CS2 fechar."));
             return raiz;

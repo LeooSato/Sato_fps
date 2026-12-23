@@ -18,7 +18,7 @@ namespace Sato_fps
 {
     public static class Versao
     {
-        public const string Texto = "2.0";
+        public const string Texto = "2.1";
 
         // "dono/repositorio" no GitHub, de onde vem a atualizacao. Vazio = app sem atualizacao.
         public const string Repositorio = "LeooSato/Sato_fps";

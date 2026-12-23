@@ -90,12 +90,12 @@ namespace Sato_fps.Ui
             var pilha = new StackPanel();
             if (!Atualizacao.Existe)
             {
-                pilha.Children.Add(U.Texto("Esta cópia do Sato_fps foi compilada sem endereço de atualização, então ela não acessa a internet.", "TxtDescricao"));
+                pilha.Children.Add(U.Texto("Esta cópia do Sato_fps foi compilada sem endereço de atualização, então ela não procura versão nova.", "TxtDescricao"));
                 return U.Cartao(pilha);
             }
             CheckBox chave;
             pilha.Children.Add(ModoJogoUi.Opcao(P, "Avisar quando sair versão nova",
-                "Pergunta ao GitHub no máximo uma vez por dia, quando você abre o app. Nunca instala sozinho e não envia nada do seu PC (o GitHub vê o seu IP, como qualquer site). É a única coisa do Sato_fps que usa a internet.",
+                "Pergunta ao GitHub no máximo uma vez por dia, quando você abre o app. Nunca instala sozinho e não envia nada do seu PC (o GitHub vê o seu IP, como qualquer site). Fora isso, a internet só é usada quando você busca a config de um pro na página do CS2.",
                 cfg.Atualizar, v => cfg.Atualizar = v, out chave));
             var lugar = new ContentControl(); lugar.Focusable = false;
             lugar.Margin = new Thickness(0, 12, 0, 0);

@@ -49,6 +49,8 @@ namespace Sato_fps.Ui
                 var ajustes = pg as PaginaAjustes;
                 var partida = pg as PaginaPartida;
                 if (partida != null) partida.Exemplo = Partida.Exemplo();      // inventada, so em memoria
+                var cs2 = pg as PaginaCs2;
+                if (cs2 != null) cs2.ExemploPro = ConfigProUi.Exemplo();       // jogador inventado
                 bool lab = pg is PaginaLaboratorio;
                 string[] abas = ajustes != null ? new[] { Catalogo.Recomendados, Catalogo.Populares } : lab ? ExemplosLab.Estados : new string[] { null };
                 foreach (string aba in abas)
@@ -67,6 +69,12 @@ namespace Sato_fps.Ui
                     p.Vai(pg.Id);
                     await Espera(pg);
                     SalvaInteira(p, Path.Combine(pasta, nome + "-inteira.png"));
+                }
+                if (cs2 != null)
+                {
+                    p.Janela.Width = p.Janela.MinWidth;
+                    await Task.Delay(300);
+                    SalvaInteira(p, Path.Combine(pasta, "cs2-estreita.png"));
                 }
                 if (partida != null) await Extras(p, partida, pasta);
                 if (ajustes != null) await Ajustes(p, ajustes, pasta, tamanhos);
