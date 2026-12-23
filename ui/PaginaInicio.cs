@@ -56,6 +56,7 @@ namespace Sato_fps.Ui
             public LinhaMedicao Ultima;
             public ResultadoMemoria Memoria;
             public string Driver;
+            public bool Caiu;           // o PC desligou sozinho ha pouco tempo, sem motivo anotado
         }
 
         public override FrameworkElement Monta()
@@ -111,6 +112,7 @@ namespace Sato_fps.Ui
                     x.Pc = await InfoPc.Le();
                     try { x.Memoria = TesteMemoria.Ultimo(); } catch { }
                     x.Driver = Limpeza.VersaoDriver();
+                    x.Caiu = Saude.QuedaSemExplicacao();
                     try { x.Monitor = Hardware.Monitor(); } catch { }
                     try
                     {
@@ -225,6 +227,9 @@ namespace Sato_fps.Ui
             if (mem != null && mem.Tipo == "rosa")
                 pilha.Children.Add(U.Faixa("rosa", Icones.Chip, "O teste de memória achou erros",
                     "O Diagnóstico de Memória do Windows de " + mem.Quando.ToString("dd/MM/yyyy") + " achou erros. Não ligue XMP nem overclock: volte a memória para o padrão na BIOS e teste de novo. Se continuar, um dos pentes pode estar com defeito.", BotaoTesteMemoria()));
+            else if (l.Caiu)       // antes de qualquer conversa de XMP: com queda sem explicacao, deixar mais rapido so atrapalha
+                pilha.Children.Add(U.Faixa("ambar", Icones.Saude, "O PC desligou sozinho há pouco tempo",
+                    "O Windows não anotou o motivo. Antes de overclock ou XMP, veja quando aconteceu e o que conferir.", U.Botao("Ver a Saúde do PC", "BtnSecundario", null, () => P.Vai("saude"))));
             else if (ram != null && ram.VelocidadeKit > 0 && ram.VelocidadeAtual > 0 && ram.VelocidadeKit - ram.VelocidadeAtual >= 100)
                 pilha.Children.Add(U.Faixa("ambar", Icones.Chip, "A memória está abaixo da velocidade do kit",
                     "Roda a " + ram.VelocidadeAtual + " MT/s, mas o kit é de " + ram.VelocidadeKit + " MT/s. Dá para subir ativando o XMP, D.O.C.P. ou EXPO na BIOS. Se o PC já travou ou reiniciou sozinho, teste a memória antes de mexer." +

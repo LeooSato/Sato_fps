@@ -115,10 +115,10 @@ namespace Sato_fps
             return lista.Skip(Math.Max(0, lista.Count - ultimas)).Reverse().ToList();
         }
 
-        public static string Dica(int? usoGpu)
+        public static string Dica(int? usoGpu, bool caiu)
         {
             if (!usoGpu.HasValue) return null;
-            if (usoGpu.Value >= 95) return "A placa de vídeo ficou no limite: overclock da GPU ou menos qualidade gráfica (MSAA) devem ajudar.";
+            if (usoGpu.Value >= 95) return "A placa de vídeo ficou no limite: " + (caiu ? "menos qualidade gráfica (MSAA) deve" : "overclock da GPU ou menos qualidade gráfica (MSAA) devem") + " ajudar.";
             return "Sobrou placa de vídeo: quem segura o FPS é o processador ou um limite de FPS, e overclock da GPU quase não muda nada.";
         }
     }

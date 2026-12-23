@@ -84,7 +84,8 @@ namespace Sato_fps.Ui
             pilha.Children.Add(opVoz);
             bool amd = Hardware.FabricanteGpu() == "AMD";
             pilha.Children.Add(Opcao(P, "Overclock da placa de vídeo",
-                amd ? "Só durante o jogo e dentro dos limites do driver. Volta sozinho quando o " + jogo.Nome + " fecha."
+                amd ? "Só durante o jogo e dentro dos limites do driver. Volta sozinho quando o " + jogo.Nome + " fecha." +
+                          (Saude.QuedaSemExplicacao() ? " O PC desligou sozinho há pouco tempo: descubra a causa antes de usar." : "")
                     : "Por enquanto só em placas AMD. Esta placa é " + Hardware.FabricanteGpu() + ".",
                 cfg.Oc && amd, v => { cfg.Oc = v; lugarOc.Visibility = v ? Visibility.Visible : Visibility.Collapsed; }, out cbOc));
             ToolTipService.SetShowOnDisabled(cbOc, true);
@@ -406,7 +407,7 @@ namespace Sato_fps.Ui
             string detalhe = (comJogo ? m.Jogo + " · " : "") + m.Data + " · " + Duracao(m.Segundos) + (string.IsNullOrEmpty(m.Nota) ? "" : " · " + m.Nota);
             var pilha = U.Pilha(U.Linha(U.Selo("Última partida", "verde", Icones.Ok), U.M(U.Texto(detalhe, "TxtDescricao"), 8, 2, 0, 0)),
                                 U.M(numeros, 0, 12, 0, 0));
-            string dica = Medicao.Dica(usoGpu);
+            string dica = Medicao.Dica(usoGpu, Saude.QuedaSemExplicacao());
             if (dica != null) pilha.Children.Add(U.M(U.Texto(dica, "TxtDescricao"), 0, 12, 0, 0));
             if (partida != null)
             {

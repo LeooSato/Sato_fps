@@ -156,6 +156,7 @@ namespace Sato_fps
             paginas.Add(new PaginaEfeitos());
             paginas.Add(new PaginaInicializacao());
             if (temDiscord) paginas.Add(new PaginaDiscord());
+            paginas.Add(new PaginaSaude());
             paginas.Add(new PaginaRestaurar());
             paginas.Add(new PaginaAjuda());
             // o menu mostra os grupos nesta ordem; dentro do grupo vale a ordem em que foram postas aqui
@@ -224,6 +225,7 @@ namespace Sato_fps
             {
                 if (MedirQualquer.Atual() != null || Laboratorio.Rodando() != null || File.Exists(ModoJogo.ArquivoSessao)) return;
                 MedidorFps.Para(MedidorFps.NomeSessao);
+                Dpc.Para();
             }
             catch { }
         }
@@ -446,6 +448,10 @@ namespace Sato_fps
             Linha(sb, "HAGS", () => { InfoHags h = Hardware.Hags(); return "suportado " + Sn(h.Suportado) + ", ligado " + Sn(h.Ligado) + ", padrão ligado " + Sn(h.PadraoLigado); });
             Linha(sb, "Plano de energia", () => Energia.Nome(Energia.Ativo()) + " {" + Energia.Ativo() + "}");
             Linha(sb, "BitLocker", () => { int b = Sistema.BitLocker(); return b == 1 ? "ligado" : b == 0 ? "desligado" : "não deu para saber"; });
+
+            sb.AppendLine();
+            sb.AppendLine("Saúde do PC:");
+            foreach (ItemSaude i in Saude.Le(false).Itens) sb.AppendLine("  " + i.Titulo + ": " + i.Valor + " [" + PaginaSaude.NomeNivel(i.Estado) + "]");
 
             sb.AppendLine();
             sb.AppendLine("Recomendados:");
