@@ -155,7 +155,7 @@ namespace Sato_fps.Ui
         static void FechaOutraJanela()
         {
             int eu = Process.GetCurrentProcess().Id;
-            foreach (Process p in Process.GetProcessesByName("Sato_fps"))
+            foreach (Process p in Process.GetProcesses().Where(x => Sistema.EhDoApp(x.ProcessName)))
                 using (p)
                     try { if (p.Id != eu && p.MainWindowHandle != IntPtr.Zero) p.CloseMainWindow(); } catch { }
         }

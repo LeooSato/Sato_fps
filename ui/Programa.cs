@@ -150,6 +150,7 @@ namespace Sato_fps
             if (temValorant) paginas.Add(valorant);
             if (temLol) paginas.Add(lol);
             paginas.Add(fps);
+            paginas.Add(new PaginaPartida());
             paginas.Add(new PaginaLaboratorio());
             paginas.Add(new PaginaAjustes());
             paginas.Add(new PaginaEfeitos());
@@ -426,6 +427,7 @@ namespace Sato_fps
             sb.AppendLine("Pasta de dados: " + Dados.Pasta);
             Linha(sb, "Processador", () => Hardware.Cpu() + " (" + Environment.ProcessorCount + " threads)");
             Linha(sb, "Placas de vídeo", () => string.Join("; ", Hardware.Gpus().Select(g => g.Nome + " [" + g.Fabricante + "] driver " + g.Driver + ", " + g.MemoriaMB + " MB")));
+            Linha(sb, "Sensores", () => Sensores.Texto());
             Linha(sb, "Memória", () =>
             {
                 InfoRam r = Hardware.Ram();

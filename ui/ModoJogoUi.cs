@@ -322,15 +322,19 @@ namespace Sato_fps.Ui
         // jogo: "CS2", "Valorant" ou null (todos, com a coluna Jogo)
         public static async Task Carrega(ContentControl lugarTabela, ContentControl lugarResultado, string jogo, bool forcarResultado, string textoVazio)
         {
-            List<LinhaMedicao> h;
-            try { h = await Task.Run(() => Medicao.Historico(12, jogo)); }
+            List<LinhaMedicao> h; string partida = null;
+            try
+            {
+                h = await Task.Run(() => Medicao.Historico(12, jogo));
+                if (h.Count > 0 && lugarResultado != null) partida = await Task.Run(() => PartidasUi.Da(h[0]));
+            }
             catch (Exception e) { lugarTabela.Content = U.Cartao(U.Vazio(Icones.Aviso, "Não deu para ler as medições", Sistema.Explica(e))); return; }
             if (h.Count == 0)
             {
                 lugarTabela.Content = U.Cartao(U.Vazio(Icones.Grafico, "Nenhuma medição ainda", textoVazio));
                 return;
             }
-            if (lugarResultado != null) MostraResultado(lugarResultado, h[0], forcarResultado, jogo == null);
+            if (lugarResultado != null) MostraResultado(lugarResultado, h[0], forcarResultado, jogo == null, partida);
             bool comJogo = jogo == null;
             var cab = new List<string> { "Data" };
             if (comJogo) cab.Add("Jogo");
@@ -386,7 +390,7 @@ namespace Sato_fps.Ui
         }
 
         // destaque da ultima partida, se acabou de acontecer
-        static void MostraResultado(ContentControl lugar, LinhaMedicao m, bool forcar, bool comJogo)
+        static void MostraResultado(ContentControl lugar, LinhaMedicao m, bool forcar, bool comJogo, string partida)
         {
             DateTime quando;
             bool recente = DateTime.TryParseExact(m.Data, "dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out quando)
@@ -404,6 +408,12 @@ namespace Sato_fps.Ui
                                 U.M(numeros, 0, 12, 0, 0));
             string dica = Medicao.Dica(usoGpu);
             if (dica != null) pilha.Children.Add(U.M(U.Texto(dica, "TxtDescricao"), 0, 12, 0, 0));
+            if (partida != null)
+            {
+                var ver = U.Botao("Ver gráfico e engasgos", "BtnSecundario", Icones.Grafico, () => PartidasUi.Abre(partida));
+                ver.HorizontalAlignment = HorizontalAlignment.Left;
+                pilha.Children.Add(U.M(ver, 0, 16, 0, 0));
+            }
             var cartao = U.Cartao(pilha);
             cartao.BorderBrush = U.Cor("BordaForte");
             cartao.Margin = new Thickness(0, 0, 0, 24);

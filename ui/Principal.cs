@@ -179,6 +179,20 @@ namespace Sato_fps.Ui
                 itensMenu[id] = rb;
                 menu.Children.Add(rb);
             }
+            // janela baixa (tela a 150%): itens mais juntos, para o menu caber sem rolar
+            Janela.SizeChanged += (s, e) => AjustaMenu();
+            AjustaMenu();
+        }
+
+        void AjustaMenu()
+        {
+            double altura = double.IsNaN(Janela.Height) || Janela.ActualHeight > 0 ? Janela.ActualHeight : Janela.Height;
+            bool baixa = altura < 740;
+            foreach (FrameworkElement f in menu.Children.OfType<FrameworkElement>())
+            {
+                if (f is RadioButton) f.Height = baixa ? 34 : 40;
+                else f.Margin = new Thickness(14, f == menu.Children[0] ? 0 : baixa ? 8 : 12, 0, baixa ? 3 : 6);
+            }
         }
 
         // ---- navegacao ----

@@ -29,6 +29,7 @@ namespace Sato_fps
         static IntPtr ctx;
         static int id;
         static bool aberto;
+        static readonly object trava = new object();      // o vigia e o gravador da partida leem em threads diferentes
 
         [DllImport(DLL)] static extern int ADL2_Main_Control_Create(Aloca f, int soConectadas, ref IntPtr ctx);
         [DllImport(DLL)] static extern int ADL2_Adapter_NumberOfAdapters_Get(IntPtr ctx, ref int total);
@@ -53,8 +54,10 @@ namespace Sato_fps
             if (falsos != null) return true;
             if (aberto) return true;
             if (Hardware.FabricanteGpu() != "AMD") return false;
+            lock (trava)
             try
             {
+                if (aberto) return true;
                 int total = 0;
                 if (ADL2_Main_Control_Create(aloca, 1, ref ctx) != 0) return false;
                 ADL2_Adapter_NumberOfAdapters_Get(ctx, ref total);
@@ -103,10 +106,27 @@ namespace Sato_fps
         {
             if (falsos != null || !aberto) return -1;
             IntPtr p = Zerado(4 + 256 * 8);
-            int rc = ADL2_New_QueryPMLogData_Get(ctx, id, p);
+            int rc;
+            lock (trava) rc = ADL2_New_QueryPMLogData_Get(ctx, id, p);
             int tem = Marshal.ReadInt32(p, 4 + 19 * 8), uso = Marshal.ReadInt32(p, 8 + 19 * 8);
             Marshal.FreeCoTaskMem(p);
             return rc == 0 && tem != 0 ? uso : -1;
+        }
+
+        // { uso %, temperatura °C, clock MHz, consumo W }, na ordem de Sensores.Canais; NaN = a placa nao informa.
+        // Indices de ADL_PMLOG_SENSORS (adl_defines.h da AMD), conferidos numa RX 6600 com o que o Windows informa.
+        public static double[] Sensores()
+        {
+            if (falsos != null || !aberto) return null;
+            IntPtr p = Zerado(4 + 256 * 8);
+            var v = new double[4];
+            int[] indices = { 19, 8, 1, 23 };      // INFO_ACTIVITY_GFX, TEMPERATURE_EDGE, CLK_GFXCLK, ASIC_POWER
+            int rc;
+            lock (trava) rc = ADL2_New_QueryPMLogData_Get(ctx, id, p);
+            for (int i = 0; i < v.Length; i++)
+                v[i] = Marshal.ReadInt32(p, 4 + indices[i] * 8) != 0 ? Marshal.ReadInt32(p, 8 + indices[i] * 8) : double.NaN;
+            Marshal.FreeCoTaskMem(p);
+            return rc == 0 ? v : null;
         }
 
         // O que mudaria: valor de agora, valor novo e o que o driver aceita. 0 = nao mexe; energia -1 = maximo do driver

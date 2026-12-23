@@ -37,7 +37,7 @@ namespace Sato_fps
 
         static bool Vivo(int pid)
         {
-            try { using (Process p = Process.GetProcessById(pid)) return !p.HasExited && p.ProcessName.Equals("Sato_fps", StringComparison.OrdinalIgnoreCase); }
+            try { using (Process p = Process.GetProcessById(pid)) return !p.HasExited && Sistema.EhDoApp(p.ProcessName); }
             catch { return false; }
         }
 
@@ -71,6 +71,7 @@ namespace Sato_fps
             est.Inicio = DateTime.Now.ToString("o");
             string nota = Config.Atual.Nota;
             MedidorFps m = null;
+            Gravador gravador = null;
             try
             {
                 m = new MedidorFps();
@@ -100,6 +101,7 @@ namespace Sato_fps
                 est.Jogo = MedidorFps.NomeDoJogo(alvo);
                 Grava(est);
                 m.MudaAlvo(alvo);
+                gravador = new Gravador(alvo);
                 var usos = new List<int>();
                 bool amd = Hardware.FabricanteGpu() == "AMD" && GpuAmd.Abre();
                 int passo = 0;
@@ -115,16 +117,19 @@ namespace Sato_fps
                     }
                 }
                 m.Dispose();
+                gravador.Para();
                 ResultadoFps r = m.Resultado();
                 int? mediana = null;
                 if (usos.Count > 0) { usos.Sort(); mediana = usos[usos.Count / 2]; }
                 if (r != null && r.Segundos >= 30) Medicao.Grava(est.Jogo, nota, "", new[] { Medicao.De(r) }, mediana);
                 Log.Escreve("fps", "medir", est.Jogo + ": " + (r == null ? "poucos quadros" : r.Quadros + " quadros, " + (int)r.Segundos + " s, média " + (int)r.Media + ", 1% low " + (int)r.Low1 + ", " + r.Perdidos + " eventos perdidos"));
+                gravador.Termina(m.Trechos(), r, est.Jogo, nota, "");
             }
             catch (Exception e) { Log.Escreve("fps", "medir", Sistema.Explica(e)); }
             finally
             {
                 if (m != null) m.Dispose();
+                if (gravador != null) gravador.Dispose();
                 try { File.Delete(ArquivoEstado); } catch { }
                 try { File.Delete(ArquivoParar); } catch { }
             }

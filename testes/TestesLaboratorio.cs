@@ -233,6 +233,8 @@ namespace Sato_fps
             a.Desfazer();
 
             Confere(Laboratorio.MexeNoJogo(a) && Laboratorio.MexeNoJogo(Catalogo.Busca("mpo")), "na lista: o que promete FPS e o que pode piorar");
+            Confere(Sistema.EhDoApp("sato_fps") && Sistema.EhDoApp(Sistema.MeuNome) && !Sistema.EhDoApp("cs2") && !Sistema.EhDoApp(null), "reconhece o proprio app mesmo com o .exe renomeado");
+            Confere(ModoJogo.Bate(Sistema.MeuNome, new[] { "Sato_fps", Sistema.MeuNome }) && MedidorFps.NaoEJogo(Sistema.MeuNome), "com outro nome ele tambem nao e jogo nem fecha a si mesmo");
             Confere(!Laboratorio.MexeNoJogo(Catalogo.Busca("teclas-aderencia")), "fora da lista: o que nao muda o FPS");
 
             byte[] onda = Laboratorio.Onda("comecou", 0.35);

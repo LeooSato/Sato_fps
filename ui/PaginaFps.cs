@@ -16,8 +16,9 @@ namespace Sato_fps.Ui
         public override string Grupo { get { return "Jogar"; } }
 
         public bool MostrarResultado;
+        public System.Collections.Generic.List<ItemPartida> Exemplos;      // so no modo --capturas
 
-        ContentControl lugarResultado, lugarMedir, lugarMedicoes;
+        ContentControl lugarResultado, lugarMedir, lugarPartidas, lugarMedicoes;
         DispatcherTimer relogio;
         string ultimoEstado;
 
@@ -25,7 +26,7 @@ namespace Sato_fps.Ui
         {
             var raiz = new StackPanel();
             raiz.Children.Add(U.Cabecalho("Medir FPS",
-                "FPS médio e 1% low de qualquer jogo, pelo mesmo método do PresentMon: o Windows conta os quadros. Nada é baixado nem injetado no jogo.", null));
+                "FPS médio e 1% low de qualquer jogo, pelo mesmo método do PresentMon: o Windows conta os quadros. Junto vão os sensores e o que os outros programas faziam em cada engasgo.", null));
             lugarResultado = new ContentControl(); lugarResultado.Focusable = false;
             raiz.Children.Add(lugarResultado);
             lugarMedir = new ContentControl(); lugarMedir.Focusable = false;
@@ -35,6 +36,15 @@ namespace Sato_fps.Ui
                 "Jogos em DirectX 9, 10, 11 e 12, que são quase todos. Jogos em Vulkan ou OpenGL não aparecem. Menus entram na conta; alt-tab, tela minimizada e carregamentos não.", null);
             como.Margin = new Thickness(0, 16, 0, 0);
             raiz.Children.Add(como);
+            var anticheat = U.Faixa("neutro", Icones.Escudo, "E o anti-cheat?",
+                "O medidor não injeta nada no jogo, não lê a memória dele e não instala driver: só recebe os avisos que o próprio Windows emite a cada quadro. Não encontramos posição oficial do Vanguard nem do FACEIT sobre medidores desse tipo. Na dúvida, não meça nesses jogos.", null);
+            anticheat.Margin = new Thickness(0, 12, 0, 0);
+            raiz.Children.Add(anticheat);
+
+            raiz.Children.Add(U.Secao("Partidas", "Com gráfico do tempo de quadro, sensores, quem limita o FPS e o detetive de engasgos. Ficam guardadas as últimas " + Partida.Maximo + "."));
+            lugarPartidas = new ContentControl(); lugarPartidas.Focusable = false;
+            lugarPartidas.Content = U.Cartao(U.Carregando("Lendo as partidas..."));
+            raiz.Children.Add(lugarPartidas);
 
             raiz.Children.Add(U.Secao("Medições de todos os jogos", "As do modo jogo do CS2 e do Valorant também aparecem aqui."));
             lugarMedicoes = new ContentControl(); lugarMedicoes.Focusable = false;
@@ -52,10 +62,10 @@ namespace Sato_fps.Ui
                 if (agora == ultimoEstado) return;
                 bool terminou = ultimoEstado != null && est == null;
                 MostraEstado(est);
-                if (terminou) await MedicoesUi.Carrega(lugarMedicoes, lugarResultado, null, true, TextoVazio);
+                if (terminou) await Task.WhenAll(PartidasUi.Carrega(lugarPartidas, null), MedicoesUi.Carrega(lugarMedicoes, lugarResultado, null, true, TextoVazio));
             };
             relogio.Start();
-            Pronta = MedicoesUi.Carrega(lugarMedicoes, lugarResultado, null, MostrarResultado, TextoVazio);
+            Pronta = Task.WhenAll(PartidasUi.Carrega(lugarPartidas, Exemplos), MedicoesUi.Carrega(lugarMedicoes, lugarResultado, null, MostrarResultado, TextoVazio));
             return raiz;
         }
 
