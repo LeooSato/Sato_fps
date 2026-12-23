@@ -8,7 +8,6 @@
 - **Sete ajustes novos:** janela das teclas de aderência, Edge e Chrome em segundo plano, Widgets, sugestões da internet na pesquisa, placa de vídeo certa em cada jogo, economia de energia da placa de rede e MPO.
 - **Busca nos ajustes:** digite uma palavra e veja o que combina nas duas abas. "Só os que faltam" mostra o que ainda dá para aplicar.
 - **Perfil para os amigos:** exporte a sua lista de ajustes num arquivo. Quem importa vê o que vai mudar antes de aplicar.
-- Medir FPS e o modo hard funcionam mesmo se o arquivo se chamar "Sato_fps (1).exe".
 
 ## 1.1
 
