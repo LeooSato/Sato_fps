@@ -436,7 +436,7 @@ namespace Sato_fps
             arq.Poe(i, 0, "setting.defaultres", w.ToString()); arq.Poe(i, 0, "setting.defaultresheight", h.ToString());
             double r = (double)w / h;
             arq.Poe(i, 0, "setting.aspectratiomode", r < 1.45 ? "0" : r < 1.69 ? "2" : "1");        // 4:3, 16:10, 16:9
-            if (!listada) i.Aviso = "A sua placa não lista esta resolução. Se o jogo abrir em outra, crie ela no programa da placa de vídeo.";
+            if (!listada) i.Aviso = "A sua placa não lista esta resolução. Se o jogo abrir em outra, dá para criar no programa da placa de vídeo.";
             g.Itens.Add(i);
 
             i = new ItemPro { Rotulo = "Frequência", Dele = hz + " Hz (o máximo do seu monitor)" };

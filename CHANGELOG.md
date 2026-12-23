@@ -3,7 +3,7 @@
 ## 2.1
 
 - **Config de um pro no CS2:** cole o link do ProSettings, o nome do pro ou um código de mira, e o app mostra a sua config ao lado da do pro: mira, resolução, vídeo, posição da arma, radar, interface e sensibilidade.
-- Você marca o que quer. O que pesa mais que o seu vem desmarcado, a resolução já vai com a maior frequência do seu monitor, e a sensibilidade é convertida para o seu DPI.
+- Você marca o que quer. O que pesa mais que o seu vem desmarcado, a resolução já vai com a maior frequência do seu monitor (só fica de fora a que for maior que ele), e a sensibilidade é convertida para o seu DPI.
 - **Copiar código da mira** no formato novo do CS2, em pixels. Códigos antigos que o jogo não aceita mais são explicados.
 - "Voltar para a minha config" traz tudo como estava, mesmo depois de testar vários pros.
 
