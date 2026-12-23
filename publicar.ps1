@@ -76,7 +76,7 @@ if ($Ensaio) { Write-Host 'Ensaio: nada foi publicado.' -ForegroundColor Yellow;
 
 # ---- publica ----
 $notas = Join-Path $saida 'notas.md'
-[IO.File]::WriteAllText($notas, (($novidades | ForEach-Object { "- $_" }) -join "`n") + "`n`nBaixe o **Sato_fps.zip**. Quem ja tem o app atualiza pela tela Inicio.`n", (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($notas, (($novidades | ForEach-Object { "- $_" }) -join "`n") + "`n`nBaixe o **Sato_fps.zip**. Quem tem a 1.1 ou mais nova atualiza pela tela In$([char]0xED)cio.`n", (New-Object Text.UTF8Encoding($false)))
 & $gh release create "v$Versao" (Join-Path $saida 'Sato_fps.zip') $exe $lista --repo $repo --title "Sato_fps $Versao" --notes-file $notas --target (git -C $raiz rev-parse HEAD)
 if ($LASTEXITCODE -ne 0) { throw 'O GitHub nao aceitou a release' }
 Write-Host "ok: publicada em https://github.com/$repo/releases/tag/v$Versao" -ForegroundColor Green
