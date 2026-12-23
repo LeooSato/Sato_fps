@@ -178,6 +178,26 @@ namespace Sato_fps
             catch { return -1; }
         }
 
+        // ---- reinicia uma placa de rede (o mesmo que o Restart-NetAdapter do Windows). null = deu certo ----
+        public static string ReiniciaPlacaDeRede(string id)
+        {
+            Guid g;
+            if (!Guid.TryParse(id, out g)) return "identificador estranho";
+            try
+            {
+                var consulta = new ObjectQuery("SELECT * FROM MSFT_NetAdapter WHERE InterfaceGuid = '" + g.ToString("B").ToUpperInvariant() + "'");
+                using (var busca = new ManagementObjectSearcher(new ManagementScope(@"\\.\root\StandardCimv2"), consulta))
+                    foreach (ManagementObject placa in busca.Get())
+                        using (ManagementBaseObject saida = placa.InvokeMethod("Restart", null, null))
+                        {
+                            uint rc = Convert.ToUInt32(saida["ReturnValue"]);
+                            if (rc != 0) return "o Windows recusou (código " + rc + ")";
+                        }
+                return null;        // placa que nao esta mais no PC: nada a reiniciar
+            }
+            catch (Exception e) { return Explica(e); }
+        }
+
         // ---- avisa os programas que uma configuracao mudou ----
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         static extern IntPtr SendMessageTimeout(IntPtr janela, uint msg, IntPtr w, string l, uint flags, uint ms, out IntPtr resultado);
@@ -459,6 +479,35 @@ namespace Sato_fps
         {
             if (Sistema.Simulado) { mouseFalso = (int[])v.Clone(); return; }
             if (!SPI(0x0004, 0, v, 0x02)) throw new Win32Exception();   // so avisa: o registro ja foi gravado
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct TeclasFlags { public uint Tamanho; public int Flags; }                                 // STICKYKEYS e TOGGLEKEYS
+        [StructLayout(LayoutKind.Sequential)]
+        struct TeclasFiltro { public uint Tamanho; public int Flags, Espera, Atraso, Repete, Salto; }  // FILTERKEYS
+
+        [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+        static extern bool SPI(uint acao, uint ui, ref TeclasFlags pv, uint flags);
+        [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+        static extern bool SPI(uint acao, uint ui, ref TeclasFiltro pv, uint flags);
+
+        // Atalho de um recurso do teclado na sessao aberta (o registro ja foi gravado): muda so o bit do atalho
+        public static void DefineAtalho(string recurso, bool ligado)
+        {
+            if (Sistema.Simulado) return;
+            if (recurso == "Keyboard Response")
+            {
+                var f = new TeclasFiltro(); f.Tamanho = 24;
+                if (!SPI(0x0032, 24, ref f, 0)) throw new Win32Exception();
+                f.Flags = ligado ? f.Flags | OpAtalho.Atalho : f.Flags & ~OpAtalho.Atalho;
+                if (!SPI(0x0033, 24, ref f, 0x02)) throw new Win32Exception();
+                return;
+            }
+            uint pegar = recurso == "StickyKeys" ? 0x003Au : 0x0034u;       // SPI_GETSTICKYKEYS / SPI_GETTOGGLEKEYS; o SET e o seguinte
+            var t = new TeclasFlags(); t.Tamanho = 8;
+            if (!SPI(pegar, 8, ref t, 0)) throw new Win32Exception();
+            t.Flags = ligado ? t.Flags | OpAtalho.Atalho : t.Flags & ~OpAtalho.Atalho;
+            if (!SPI(pegar + 1, 8, ref t, 0x02)) throw new Win32Exception();
         }
 
         public static void DefineAtrasoMenu(int ms)

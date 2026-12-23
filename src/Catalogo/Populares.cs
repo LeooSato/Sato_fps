@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Win32;
 
 namespace Sato_fps
 {
@@ -28,6 +29,54 @@ namespace Sato_fps
                 if (temIp) lista.Add(id);
             }
             return lista;
+        }
+
+        const string ClasseRede = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}";
+        // *EEE e a economia padrao (IEEE 802.3az); os outros sao da Realtek. Todos: 0 = desligado.
+        static readonly string[] EconomiaRede = { "*EEE", "EnableGreenEthernet", "PowerSavingMode", "GigaLite" };
+
+        // Placas de rede com cabo, de verdade (nem Wi-Fi nem virtuais): chave no registro e identificador
+        static List<KeyValuePair<string, string>> PlacasComCabo()
+        {
+            var l = new List<KeyValuePair<string, string>>();
+            foreach (string sub in Registro.Subchaves(Raiz.HKLM, ClasseRede))
+            {
+                string k = ClasseRede + "\\" + sub, id = Registro.LeTexto(Raiz.HKLM, k, "NetCfgInstanceId");
+                int? tipo = Registro.LeInt(Raiz.HKLM, k, "*IfType"), marcas = Registro.LeInt(Raiz.HKLM, k, "Characteristics");
+                if (id != null && tipo == 6 && marcas.HasValue && (marcas.Value & 4) != 0) l.Add(new KeyValuePair<string, string>(k, id));      // 4 = NCF_PHYSICAL
+            }
+            return l;
+        }
+
+        // So opcoes que a placa ja tem no registro e que aceitam "0"
+        static List<Op> OpsEconomiaRede()
+        {
+            var ops = new List<Op>();
+            foreach (var placa in PlacasComCabo())
+                foreach (string nome in EconomiaRede)
+                {
+                    object dado; RegistryValueKind tipo;
+                    if (!Registro.Le(Raiz.HKLM, placa.Key, nome, out dado, out tipo)) continue;
+                    string[] aceita = Registro.Nomes(Raiz.HKLM, placa.Key + @"\Ndi\Params\" + nome + @"\Enum");
+                    if (aceita.Length > 0 && !aceita.Contains("0")) continue;
+                    ops.Add(tipo == RegistryValueKind.DWord ? Hklm(placa.Key, nome, 0, null) : OpRegistro.Texto(Raiz.HKLM, placa.Key, nome, "0", null));
+                }
+            return ops;
+        }
+
+        // O driver so le as opcoes quando a placa reinicia. Se nao der, valem no proximo boot.
+        static void ReiniciaRede()
+        {
+            if (Sistema.Simulado) return;
+            foreach (var placa in PlacasComCabo())
+            {
+                if (!EconomiaRede.Any(n => Registro.Le(Raiz.HKLM, placa.Key, n) != null)) continue;
+                string erro = Sistema.ReiniciaPlacaDeRede(placa.Value);
+                if (erro == null) continue;
+                Log.Escreve("rede", "reiniciar a placa", erro);
+                Backup.MarcaReinicio("rede-economia", "Economia de energia da placa de rede");
+                Backup.Salva();
+            }
         }
 
         static List<Ajuste> MontaPopulares()
@@ -171,6 +220,31 @@ namespace Sato_fps
             a.Efeitos = new[] { "Menos coisa rodando" }; a.Prova = "Efeito pequeno";
             a.CriaOps = () => Lista(new OpServico("SysMain", "Disabled"));
             a.NaoSeAplica = () => Servicos.Existe("SysMain") ? null : "o SysMain não existe neste Windows";
+            l.Add(a);
+
+            a = Novo("rede-economia", "Economia de energia da placa de rede", Populares, Icones.Rede);
+            a.Descricao = "Desliga as opções em que a placa de rede com cabo dorme ou baixa a força para gastar menos energia.";
+            a.Nota = "Não encontramos medição séria de ganho em jogos. Vale tentar se a internet do cabo cai ou engasga do nada. A rede cai por alguns segundos ao aplicar e ao desfazer.";
+            a.Efeitos = new[] { "Menos atraso", "Estabilidade" }; a.Prova = "Sem efeito comprovado";
+            a.Confirmar = "A internet cai por alguns segundos enquanto a placa de rede reinicia. Não aplique no meio de uma partida, de uma chamada ou de um download.";
+            a.CriaOps = OpsEconomiaRede;
+            a.NaoSeAplica = () => OpsEconomiaRede().Count > 0 ? null : "a placa de rede não tem essas opções";
+            a.DepoisDeMudar = ReiniciaRede;
+            l.Add(a);
+
+            a = Novo("mpo", "MPO desligado", Populares, Icones.Monitor);
+            a.Descricao = "Desliga as camadas que a placa de vídeo usa para montar a imagem (MPO). É para quem tem tela piscando ou preta por um instante.";
+            a.Nota = "Se a sua tela não pisca, deixe como está. A Microsoft não documenta este ajuste, e no Windows 11 24H2 ou mais novo há relatos de que ele nem sempre funciona.";
+            a.Efeitos = new[] { "Estabilidade" }; a.Prova = "Pode piorar";
+            a.PedeReinicio = true;
+            a.Confirmar = "Só vale a pena se a tela pisca ou fica preta por um instante. Jogos em janela ou sem borda podem ficar com mais atraso, e há relato de jogo que fecha sozinho.";
+            a.CriaOps = () =>
+            {
+                var ops = Lista(Hklm(@"SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", 5, 0));
+                // 24H2 ou mais novo: ha relatos de que so o valor de cima ja nao basta
+                if (Sistema.Build >= 26100) ops.Add(Hklm(@"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "DisableOverlays", 1, 0));
+                return ops;
+            };
             l.Add(a);
 
             return l;

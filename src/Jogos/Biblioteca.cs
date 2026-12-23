@@ -42,6 +42,7 @@ namespace Sato_fps
             lock (trava)
             {
                 if (lidos != null && !deNovo) return lidos;
+                exes.Clear();
                 var l = new List<JogoInstalado>();
                 foreach (Func<List<JogoInstalado>> fonte in new Func<List<JogoInstalado>>[] { () => Steam(PastaSteam()), () => Riot(Valorant.RaizRiot), () => Epic(PastaEpic), Ea, Gog, Xbox })
                 {
@@ -65,6 +66,59 @@ namespace Sato_fps
             if (caminho == null) return null;
             return Lista(false).Where(j => j.Pasta != null && caminho.StartsWith(j.Pasta.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
                                .OrderByDescending(j => j.Pasta.Length).FirstOrDefault();
+        }
+
+        // ---- o programa que desenha o jogo ----
+        static readonly Dictionary<string, string> exes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        static readonly Regex NaoEJogo = new Regex("unins|setup|install|crash|launcher|redist|dxwebsetup|dotnet|anticheat|battleye|beservice|helper|updater|report|cefprocess|subprocess|prereq|touchup|cleanup|activation|benchmark|server|editor|^vc_", RegexOptions.IgnoreCase);
+        static readonly Regex Amostra = new Regex(@"(trial|showcase|demo)\.exe$", RegexOptions.IgnoreCase);     // ao lado do jogo completo, fica por ultimo
+        static readonly Regex PastaDeApoio = new Regex(@"^[_.]|redist|anticheat|battleye|directx|installer|^(engine|support|tools|sdk)$", RegexOptions.IgnoreCase);
+
+        // E o .exe do jogo, nao o do launcher, que o Windows usa nas preferencias por programa. null = nao achou.
+        // Jogo do Xbox fica de fora: ele nao e guardado pelo caminho do .exe.
+        public static string ExeDoJogo(JogoInstalado j)
+        {
+            if (j.Pasta == null || j.Launcher == "Xbox") return null;
+            lock (trava)
+            {
+                string exe;
+                if (exes.TryGetValue(j.Pasta, out exe)) return exe;
+                string conhecido = j.Painel == "cs2" ? @"game\bin\win64\cs2.exe" : j.Painel == "lol" ? @"Game\League of Legends.exe"
+                                 : j.Painel == "valorant" ? @"live\ShooterGame\Binaries\Win64\" + Valorant.Processo + ".exe" : null;
+                if (conhecido != null) exe = File.Exists(Path.Combine(j.Pasta, conhecido)) ? Path.Combine(j.Pasta, conhecido) : null;
+                else exe = ProcuraExe(j.Pasta);
+                exes[j.Pasta] = exe;
+                return exe;
+            }
+        }
+
+        // Jogo feito na Unreal: o "...-Shipping.exe". Nos outros, o maior .exe da pasta mais rasa que tiver um.
+        public static string ProcuraExe(string raiz)
+        {
+            var nivel = new List<string> { raiz };
+            string raso = null;
+            for (int fundo = 0, vistas = 0; fundo < 6 && nivel.Count > 0; fundo++)
+            {
+                var achados = new List<FileInfo>();
+                var proximo = new List<string>();
+                foreach (string pasta in nivel)
+                {
+                    if (++vistas > 600) break;        // jogo com milhares de pastas: o .exe nao esta tao escondido
+                    try
+                    {
+                        achados.AddRange(new DirectoryInfo(pasta).GetFiles("*.exe").Where(f => !NaoEJogo.IsMatch(f.Name)));
+                        proximo.AddRange(Directory.GetDirectories(pasta).Where(d => !PastaDeApoio.IsMatch(Path.GetFileName(d))));
+                    }
+                    catch (UnauthorizedAccessException) { }
+                    catch (IOException) { }
+                }
+                FileInfo maior = achados.OrderBy(f => Amostra.IsMatch(f.Name)).ThenByDescending(f => f.Length).FirstOrDefault();
+                FileInfo unreal = achados.Where(f => f.Name.EndsWith("-Shipping.exe", StringComparison.OrdinalIgnoreCase)).OrderByDescending(f => f.Length).FirstOrDefault();
+                if (unreal != null) return unreal.FullName;
+                if (raso == null && maior != null) raso = maior.FullName;
+                nivel = proximo;
+            }
+            return raso;
         }
 
         // Tira (TM), (R) e espacos a mais dos nomes

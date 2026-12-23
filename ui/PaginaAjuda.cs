@@ -26,6 +26,7 @@ namespace Sato_fps.Ui
             efeito.Children.Add(Legenda(U.SeloEfeito("Menos coisa rodando"), "Menos programa e serviço gastando processador, disco e internet."));
             efeito.Children.Add(Legenda(U.SeloEfeito("Estabilidade"), "Evita travadas, telas pretas e problemas ao ligar."));
             efeito.Children.Add(Legenda(U.SeloEfeito("Privacidade"), "Manda menos dados para a Microsoft."));
+            efeito.Children.Add(Legenda(U.SeloEfeito("Sem interrupção"), "Uma janela do Windows a menos para abrir por cima do jogo."));
             efeito.Children.Add(Legenda(U.SeloEfeito("Só visual"), "Muda a sensação no Windows, não o jogo."));
             grade.Children.Add(U.Cartao(efeito));
 
@@ -56,6 +57,7 @@ namespace Sato_fps.Ui
             fora.Children.Add(Fora("Remover apps do sistema", "Difícil de desfazer e pode quebrar o Windows Update."));
             fora.Children.Add(Fora("Desligar a memória virtual", "Jogos podem fechar por falta de memória."));
             fora.Children.Add(Fora("Apagar o Visualizador de Eventos", "É a pista quando o PC trava ou reinicia sozinho."));
+            fora.Children.Add(Fora("Driver NVMe nativo", "A Microsoft bloqueou o jeito de ativar no Windows 11. Pode fazer o PC não ligar mais, e não achamos teste em jogos."));
             fora.Children.Add(Fora("Abrir com o Windows", "O Sato_fps só roda quando você abre. No modo jogo fica um vigia escondido até o jogo fechar."));
             raiz.Children.Add(fora);
 
