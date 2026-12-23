@@ -54,7 +54,8 @@ namespace Sato_fps.Ui
         int ocupados;
         public bool Capturando;         // modo --capturas: nada de internet nem de gravar
 
-        public bool SoLeitura { get { return !Sistema.EhAdmin; } }
+        public static bool Vitrine;     // --capturas com --vitrine: como fica para quem abre como administrador (nada e clicado)
+        public bool SoLeitura { get { return !Sistema.EhAdmin && !Vitrine; } }
 
         public static object Carrega(string nome)
         {

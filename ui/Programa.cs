@@ -152,6 +152,7 @@ namespace Sato_fps
             paginas.Add(new PaginaAjuda());
             // o menu mostra os grupos nesta ordem; dentro do grupo vale a ordem em que foram postas aqui
             string[] grupos = { "Jogar", "Otimizar", "PC" };
+            Principal.Vitrine = capturas != null && Tem("--vitrine");
             var p = new Principal(paginas.OrderBy(x => Array.IndexOf(grupos, x.Grupo)).ToList());
 
             string inicial = Valor("--pagina") ?? "inicio";
