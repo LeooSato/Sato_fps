@@ -119,7 +119,7 @@ namespace Sato_fps
         {
             if (!usoGpu.HasValue) return null;
             if (usoGpu.Value >= 95) return "A placa de vídeo ficou no limite: overclock da GPU ou menos qualidade gráfica (MSAA) devem ajudar.";
-            return "Sobrou placa de vídeo: quem segura o FPS é o processador, e overclock da GPU quase não muda nada.";
+            return "Sobrou placa de vídeo: quem segura o FPS é o processador ou um limite de FPS, e overclock da GPU quase não muda nada.";
         }
     }
 }

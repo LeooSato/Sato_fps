@@ -391,7 +391,9 @@ namespace Sato_fps
             if (sessao == null) return;
             Jogo jogo = Jogo.Busca(sessao.Jogo) ?? Jogo.Cs2;
             MedidorFps medidor = null;
-            if (sessao.MedirFps)
+            Gravador gravador = null;
+            // no CS2 a planilha sai do log do jogo; o medidor entra so para guardar a partida (grafico, sensores e detetive)
+            if (sessao.MedirFps || sessao.Medir)
             {
                 try { medidor = new MedidorFps(); }
                 catch (Exception e) { Log.Escreve("modo-jogo", "medidor", Sistema.Explica(e)); }
@@ -422,7 +424,12 @@ namespace Sato_fps
                     fechado = 0;
                     if (medidor != null)
                     {
-                        if (medidor.Alvo != pid) medidor.MudaAlvo(pid);
+                        if (medidor.Alvo != pid && pid != 0)
+                        {
+                            medidor.MudaAlvo(pid);
+                            if (gravador != null) gravador.Dispose();
+                            gravador = new Gravador(pid);
+                        }
                         medidor.Contando = MedidorFps.PidEmPrimeiroPlano() == pid;     // alt-tab e minimizado nao contam
                         medidor.Contagem();
                     }
@@ -435,6 +442,7 @@ namespace Sato_fps
             finally
             {
                 if (medidor != null) medidor.Dispose();
+                if (gravador != null) gravador.Para();
                 VoltaVoz(baixados);
                 if (ocAberto)
                 {
@@ -454,16 +462,15 @@ namespace Sato_fps
                 if (usos.Count > 0) { usos.Sort(); mediana = usos[usos.Count / 2]; }
                 string oc = string.Join(", ", sessao.Oc.Select(i => i.Nome + " " + i.Novo));
                 var medidas = new List<Medida>();
+                ResultadoFps r = medidor == null ? null : medidor.Resultado();
                 if (sessao.Medir) medidas = Medicao.LeLog(sessao.LogCs2);
-                else
-                {
-                    ResultadoFps r = medidor.Resultado();
-                    if (r != null && r.Segundos >= 30) medidas.Add(Medicao.De(r));
-                    if (r != null) Log.Escreve("modo-jogo", "medidor", r.Quadros + " quadros, " + (int)r.Segundos + " s, " + r.Perdidos + " eventos perdidos");
-                }
+                else if (r != null && r.Segundos >= 30) medidas.Add(Medicao.De(r));
+                if (r != null) Log.Escreve("modo-jogo", "medidor", r.Quadros + " quadros, " + (int)r.Segundos + " s, " + r.Perdidos + " eventos perdidos");
                 if (medidas.Count > 0) Medicao.Grava(jogo.Nome, sessao.Nota, oc, medidas, mediana);
+                if (gravador != null) gravador.Termina(medidor.Trechos(), r, jogo.Nome, sessao.Nota, oc);     // por ultimo: a planilha ja esta salva
                 Log.Escreve("modo-jogo", "medicao", medidas.Count + " resultados, GPU " + (mediana.HasValue ? mediana + "%" : "?"));
             }
+            if (gravador != null) gravador.Dispose();
             try { File.Delete(ArquivoSessao); } catch { }
             Log.Escreve("modo-jogo", "fim", jogo.Nome + " fechou" + (sessao.Religar ? "; serviços religados" : ""));
 

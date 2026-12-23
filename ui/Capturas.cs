@@ -47,6 +47,8 @@ namespace Sato_fps.Ui
             {
                 if (!Quer(pg.Id)) continue;
                 var ajustes = pg as PaginaAjustes;
+                var partida = pg as PaginaPartida;
+                if (partida != null) partida.Exemplo = Partida.Exemplo();      // inventada, so em memoria
                 string[] abas = ajustes != null ? new[] { Catalogo.Recomendados, Catalogo.Populares } : new string[] { null };
                 foreach (string aba in abas)
                 {
@@ -64,6 +66,7 @@ namespace Sato_fps.Ui
                     await Espera(pg);
                     SalvaInteira(p, Path.Combine(pasta, nome + "-inteira.png"));
                 }
+                if (partida != null) await Extras(p, partida, pasta);
             }
 
             if (!Quer("dialogos")) return;
@@ -101,6 +104,21 @@ namespace Sato_fps.Ui
             await Task.Delay(2500);
             Salva(p, 1200, 780, 1.0, Path.Combine(pasta, "hard-100.png"));
             p.Cancela();
+        }
+
+        // A dica do grafico, a imagem do botao Salvar e a lista de partidas com exemplos
+        static async Task Extras(Principal p, PaginaPartida partida, string pasta)
+        {
+            partida.Tempo.Mostra(168.4, partida.Tempo.Graficos[0]);
+            await Task.Delay(200);
+            SalvaInteira(p, Path.Combine(pasta, "partida-dica.png"));
+            PaginaPartida.Imagem(partida.Exemplo, true, Path.Combine(pasta, "partida-imagem.png"));
+            var fps = p.Busca("fps") as PaginaFps;
+            fps.Exemplos = Enumerable.Range(0, 11).Select(i => new ItemPartida { Resumo = partida.Exemplo.Resumo }).ToList();
+            p.Vai("fps");
+            await Espera(fps);
+            SalvaInteira(p, Path.Combine(pasta, "fps-exemplos.png"));
+            fps.Exemplos = null;
         }
 
         static async Task Espera(Pagina pg)

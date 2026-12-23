@@ -186,6 +186,9 @@ namespace Sato_fps
             }
         }
 
+        // Copia das horas dos quadros, para guardar a partida
+        public List<List<long>> Trechos() { lock (trava) return trechos.Select(t => t.ToList()).ToList(); }
+
         public ResultadoFps Resultado()
         {
             List<List<long>> copia;
