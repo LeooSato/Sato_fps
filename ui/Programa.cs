@@ -156,11 +156,22 @@ namespace Sato_fps
             if (inicial == "cs2") cs2.MostrarResultado = true;
             if (inicial == "valorant") valorant.MostrarResultado = true;
             if (inicial == "fps") fps.MostrarResultado = true;
-            if (capturas != null) Capturas.Prepara(app, p, capturas);
+            if (capturas != null) Capturas.Prepara(app, p, capturas, Valor("--so"));
             else app.Startup += (s, e) => p.Vai(inicial);     // dentro do app.Run: o "await" das paginas volta na thread da janela
+            string senha = Valor("--atualizado");
+            if (senha != null) p.Janela.ContentRendered += (s, e) => AcabouDeAtualizar(p, senha);
             app.Run(p.Janela);
             GC.KeepAlive(trava);
             return 0;
+        }
+
+        // Primeira vez que a versao nova abre: avisa a antiga (que ainda esta na memoria) e apaga o .exe dela
+        static void AcabouDeAtualizar(Principal p, string senha)
+        {
+            Atualizacao.AvisaQueAbriu(senha);
+            p.Avisa("Atualizado para a versão " + Versao.Texto + ".", "verde");
+            string exe = Process.GetCurrentProcess().MainModule.FileName;
+            Task.Run(() => Atualizacao.ApagaAntigo(exe));
         }
 
         // Uma sessao do medidor de FPS que ficou ligada (o processo morreu no meio) para aqui
@@ -232,9 +243,20 @@ namespace Sato_fps
         // Botao "Abrir como administrador" do modo so leitura
         public static void ReabreComoAdmin()
         {
-            if (trava != null) { try { trava.ReleaseMutex(); } catch { } trava.Dispose(); trava = null; }
+            SoltaTrava();
             var args = argumentos.Where(a => !string.Equals(a, "--sem-admin", StringComparison.OrdinalIgnoreCase)).ToList();
             if (Eleva(args)) { Application.Current.Shutdown(); return; }
+            PegaTrava();
+        }
+
+        // A "trava" e o que faz so abrir uma janela do app de cada vez
+        public static void SoltaTrava()
+        {
+            if (trava != null) { try { trava.ReleaseMutex(); } catch { } trava.Dispose(); trava = null; }
+        }
+
+        public static void PegaTrava()
+        {
             bool nova;
             try { trava = new Mutex(true, Sistema.NomeMutex, out nova); } catch { }
         }

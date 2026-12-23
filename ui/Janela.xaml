@@ -21,7 +21,7 @@
       <!-- lateral -->
       <Border Background="{StaticResource Lateral}" BorderBrush="{StaticResource Borda}" BorderThickness="0,0,1,0">
         <DockPanel Margin="16,16,16,16">
-          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,28">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,16">
             <Image x:Name="Logo" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
               <TextBlock Text="Sato_fps" FontFamily="{StaticResource FonteTitulo}" FontSize="18" FontWeight="SemiBold"/>
@@ -44,7 +44,9 @@
             </Grid>
           </Border>
 
-          <StackPanel x:Name="Menu" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,-8,12">
+            <StackPanel x:Name="Menu" Margin="0,0,8,0" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+          </ScrollViewer>
         </DockPanel>
       </Border>
 

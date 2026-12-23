@@ -188,6 +188,7 @@ namespace Sato_fps.Ui
         public override string Id { get { return "ajustes"; } }
         public override string Nome { get { return "Ajustes do Windows"; } }
         public override string Icone { get { return Icones.Ajustes; } }
+        public override string Grupo { get { return "Otimizar"; } }
 
         public string Aba = Catalogo.Recomendados;
         ContentControl lugar;

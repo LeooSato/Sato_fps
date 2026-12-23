@@ -19,14 +19,17 @@ namespace Sato_fps
         public string Nota { get; set; }
         public bool VozBaixa { get; set; }           // Discord e TeamSpeak abaixo do jogo na prioridade
         public List<string> LimpezaMarcados { get; set; }   // itens marcados na limpeza (null = os de padrao)
-        public string DriverVisto { get; set; }
+        public string DriverVisto { get; set; }      // driver da placa na ultima vez: se mudar, a Inicio lembra dos shaders
         public bool Hard { get; set; }               // modo jogo: fecha todos os programas, sem escolher
-        public bool HardManterVoz { get; set; }      // modo hard: Discord e TeamSpeak ficam      // driver da placa na ultima vez: se mudar, a Inicio lembra dos shaders
+        public bool HardManterVoz { get; set; }      // modo hard: Discord e TeamSpeak ficam
+        public bool Atualizar { get; set; }          // procurar versao nova no GitHub (no maximo uma vez por dia)
+        public string ConsultaAtualizacao { get; set; }     // dia da ultima consulta
+        public string VersaoPulada { get; set; }     // "Pular esta versao"
 
         public Config()
         {
             Manter = new List<string>(); Fechar = new List<string>();
-            Religar = true; OcEnergia = -1; VozBaixa = true;
+            Religar = true; OcEnergia = -1; VozBaixa = true; Atualizar = true;
         }
 
         static Config atual;

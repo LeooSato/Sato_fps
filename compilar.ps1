@@ -21,12 +21,22 @@ $refs = @('System.dll', 'System.Core.dll', 'System.Xml.dll', 'System.Management.
 $comum = @('/nologo', '/platform:x64', '/codepage:65001', '/optimize+', '/warn:4', '/nowarn:1607')
 $motor = @(Get-ChildItem (Join-Path $raiz 'src') -Recurse -Filter *.cs | ForEach-Object FullName)
 
-function Compila($nome, [string[]]$argumentos) {
-    $texto = & $csc @argumentos 2>&1 | Out-String
+# O app e os testes compilam ao mesmo tempo: Comeca liga o compilador, Espera mostra o resultado
+function Comeca($nome, [string[]]$argumentos) {
+    $psi = New-Object Diagnostics.ProcessStartInfo $csc
+    $psi.Arguments = ($argumentos | ForEach-Object { if ($_ -match ' ') { '"' + $_ + '"' } else { $_ } }) -join ' '
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true; $psi.RedirectStandardOutput = $true
+    $p = [Diagnostics.Process]::Start($psi)
+    return @{ Nome = $nome; Processo = $p; Texto = $p.StandardOutput.ReadToEndAsync() }
+}
+function Espera($c) {
+    $nome = $c.Nome
+    $texto = $c.Texto.Result
+    $c.Processo.WaitForExit()
     $avisos = ($texto -split "`r?`n") | Where-Object { $_ -match 'warning CS' }
     $erros = ($texto -split "`r?`n") | Where-Object { $_ -match 'error CS' }
     $avisos | ForEach-Object { Write-Host $_ -ForegroundColor DarkYellow }
-    if ($LASTEXITCODE -ne 0 -or $erros) {
+    if ($c.Processo.ExitCode -ne 0 -or $erros) {
         $erros | ForEach-Object { Write-Host $_ -ForegroundColor Red }
         throw "$nome nao compilou"
     }
@@ -34,26 +44,30 @@ function Compila($nome, [string[]]$argumentos) {
 }
 
 # ---- testes (sem a parte visual) ----
-Compila 'testes.exe' ($comum + $refs + @('/target:exe', "/out:$saida\testes.exe", '/main:Sato_fps.Testes') + $motor + (Join-Path $raiz 'testes\Testes.cs'))
-if ($Testes) {
-    & "$saida\testes.exe"
-    if ($LASTEXITCODE -ne 0) { throw 'os testes falharam' }
-}
+$testesExe = Comeca 'testes.exe' ($comum + $refs + @('/target:exe', "/out:$saida\testes.exe", '/main:Sato_fps.Testes') + $motor + @(Get-ChildItem (Join-Path $raiz 'testes') -Filter *.cs | ForEach-Object FullName))
 
 # ---- app ----
 $pastaUi = Join-Path $raiz 'ui'
-if (-not (Test-Path $pastaUi)) { return }
 $ui = @(Get-ChildItem $pastaUi -Recurse -Filter *.cs | ForEach-Object FullName)
 $xaml = @(Get-ChildItem $pastaUi -Recurse -Filter *.xaml | ForEach-Object { "/resource:$($_.FullName),Sato_fps.ui.$($_.Name)" })
 
 # icone: feito a partir de icone.png (o "S" roxo) e salvo como .ico com imagens PNG, mais o logo da janela
 $ico = Join-Path $saida 'icone.ico'
 $logo = Join-Path $saida 'logo.png'
-& (Join-Path $raiz 'icone.ps1') -Saida $ico -Logo $logo
+$png = Join-Path $raiz 'icone.png'
+$feitos = @($png, (Join-Path $raiz 'icone.ps1')) | ForEach-Object { (Get-Item $_).LastWriteTime } | Sort-Object | Select-Object -Last 1
+if (-not (Test-Path $ico) -or -not (Test-Path $logo) -or (Get-Item $ico).LastWriteTime -lt $feitos) { & (Join-Path $raiz 'icone.ps1') -Saida $ico -Logo $logo }
 if (-not (Test-Path $ico)) { throw 'icone nao foi gerado' }
 
-Compila 'Sato_fps.exe' ($comum + $refs + @('/target:winexe', "/out:$saida\Sato_fps.exe", '/main:Sato_fps.Programa',
+$appExe = Comeca 'Sato_fps.exe' ($comum + $refs + @('/target:winexe', "/out:$saida\Sato_fps.exe", '/main:Sato_fps.Programa',
     "/win32manifest:$raiz\app.manifest", "/win32icon:$ico", "/resource:$ico,Sato_fps.icone.ico", "/resource:$logo,Sato_fps.logo.png") + $xaml + $motor + $ui)
+
+Espera $testesExe
+Espera $appExe
+if ($Testes) {
+    & "$saida\testes.exe"
+    if ($LASTEXITCODE -ne 0) { throw 'os testes falharam' }
+}
 
 # ---- pacote para os amigos ----
 $zip = Join-Path $saida 'Sato_fps.zip'

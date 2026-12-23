@@ -4,16 +4,17 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
 namespace Sato_fps
 {
-    // Roda sem administrador. Todo o registro vai para HKCU\Software\Sato_fps-Teste e
+    // Roda sem administrador. Todo o registro vai para HKCU\Software\Sato_fps-Teste-<numero> e
     // servicos, energia, bcdedit e efeitos viram de mentira: nada do PC de verdade muda.
-    public static class Testes
+    public static partial class Testes
     {
-        const string RaizTeste = @"Software\Sato_fps-Teste";
+        static readonly string RaizTeste = @"Software\Sato_fps-Teste-" + Process.GetCurrentProcess().Id;
         static int ok, falhas;
         static string pasta;
 
@@ -23,50 +24,86 @@ namespace Sato_fps
             else { falhas++; Console.WriteLine("  FALHOU: " + nome); }
         }
 
+        static readonly KeyValuePair<string, Action>[] Lista = {
+            T("registro: texto e numeros", TesteRegistro),
+            T("cada ajuste do catalogo: aplicar, aplicar de novo, desfazer", TesteCatalogo),
+            T("valores que ja existiam voltam iguais", TesteValoresExistentes),
+            T("Windows 10: apps em segundo plano", TesteWindows10),
+            T("DirectXUserGlobalSettings junta sem apagar", TesteDirectX),
+            T("inicializacao (StartupApproved)", TesteInicializacao),
+            T("efeitos visuais e perfis", TesteEfeitos),
+            T("desfazer tudo", TesteDesfazerTudo),
+            T("cs2_video.txt numa copia", TesteCs2Video),
+            T("leitura do log de FPS", TesteLogFps),
+            T("overclock: recusa fora do limite e desfaz", TesteOc),
+            T("modo jogo: curingas e caminhos", TesteModoJogo),
+            T("limpeza so apaga o que e velho e nao segue atalho de pasta", TesteLimpeza),
+            T("Valorant: .ini numa copia (BOM, CRLF, secoes)", TesteValorantIni),
+            T("Discord: settings.json numa copia", TesteDiscord),
+            T("medidor de FPS: media, 1% low e pausas", TesteCalculoFps),
+            T("medicoes por jogo e planilha antiga", TesteMedicoesPorJogo),
+            T("modo jogo do Valorant: o que nunca fecha", TesteModoJogoValorant),
+            T("limpeza nova: lista, padroes e programa aberto", TesteLimpezaNova),
+            T("hibernacao: desligar e desfazer", TesteHibernacao),
+            T("modo hard: pasta do jogo, launcher e o que fica", TesteModoHard),
+            T("atualizacao: assinatura e download", TesteAtualizacao),
+            T("atualizacao: troca do .exe e volta para a antiga", TesteTroca) };
+
+        static KeyValuePair<string, Action> T(string nome, Action teste) { return new KeyValuePair<string, Action>(nome, teste); }
+
+        // Sem argumentos: divide os testes em processos que rodam ao mesmo tempo (cada um com a sua
+        // pasta e a sua chave de registro) e junta o resultado. --parte 0/4 roda so uma das partes.
         public static int Main(string[] args)
         {
+            int papel = FazPapelDeVersaoNova(args);
+            if (papel >= 0) return papel;
             Console.OutputEncoding = Encoding.UTF8;
+            if (args.Length < 2 || args[0] != "--parte") return RodaTudo();
+            int i = int.Parse(args[1].Split('/')[0]), n = int.Parse(args[1].Split('/')[1]);
             pasta = Path.Combine(Path.GetTempPath(), "Sato_fps-testes-" + Process.GetCurrentProcess().Id);
             try
             {
                 Prepara();
-                Roda("registro: texto e numeros", TesteRegistro);
-                Roda("cada ajuste do catalogo: aplicar, aplicar de novo, desfazer", TesteCatalogo);
-                Roda("valores que ja existiam voltam iguais", TesteValoresExistentes);
-                Roda("Windows 10: apps em segundo plano", TesteWindows10);
-                Roda("DirectXUserGlobalSettings junta sem apagar", TesteDirectX);
-                Roda("inicializacao (StartupApproved)", TesteInicializacao);
-                Roda("efeitos visuais e perfis", TesteEfeitos);
-                Roda("desfazer tudo", TesteDesfazerTudo);
-                Roda("cs2_video.txt numa copia", TesteCs2Video);
-                Roda("leitura do log de FPS", TesteLogFps);
-                Roda("overclock: recusa fora do limite e desfaz", TesteOc);
-                Roda("modo jogo: curingas e caminhos", TesteModoJogo);
-                Roda("limpeza so apaga o que e velho e nao segue atalho de pasta", TesteLimpeza);
-                Roda("Valorant: .ini numa copia (BOM, CRLF, secoes)", TesteValorantIni);
-                Roda("Discord: settings.json numa copia", TesteDiscord);
-                Roda("medidor de FPS: media, 1% low e pausas", TesteCalculoFps);
-                Roda("medicoes por jogo e planilha antiga", TesteMedicoesPorJogo);
-                Roda("modo jogo do Valorant: o que nunca fecha", TesteModoJogoValorant);
-                Roda("limpeza nova: lista, padroes e programa aberto", TesteLimpezaNova);
-                Roda("hibernacao: desligar e desfazer", TesteHibernacao);
-                Roda("modo hard: pasta do jogo, launcher e o que fica", TesteModoHard);
+                for (int k = i; k < Lista.Length; k += n) Roda(Lista[k].Key, Lista[k].Value);
             }
             finally
             {
                 try { Registry.CurrentUser.DeleteSubKeyTree(RaizTeste, false); } catch { }
                 try { Directory.Delete(pasta, true); } catch { }
             }
+            Console.WriteLine("#" + ok + ";" + falhas);
+            return falhas == 0 ? 0 : 1;
+        }
+
+        static int RodaTudo()
+        {
+            var relogio = Stopwatch.StartNew();
+            int n = Math.Max(2, Math.Min(6, Environment.ProcessorCount / 2));
+            var saidas = new string[n];
+            System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = n }, i =>
+            {
+                var psi = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, "--parte " + i + "/" + n);
+                psi.UseShellExecute = false; psi.RedirectStandardOutput = true; psi.StandardOutputEncoding = Encoding.UTF8; psi.CreateNoWindow = true;
+                using (Process p = Process.Start(psi)) { saidas[i] = p.StandardOutput.ReadToEnd(); p.WaitForExit(); }
+            });
+            foreach (string s in saidas)
+            {
+                Match m = Regex.Match(s, @"#(\d+);(\d+)");
+                Console.Write(Regex.Replace(s, @"#\d+;\d+\s*", ""));
+                if (!m.Success) { falhas++; Console.WriteLine("  ERRO: uma parte dos testes parou no meio"); continue; }
+                ok += int.Parse(m.Groups[1].Value); falhas += int.Parse(m.Groups[2].Value);
+            }
             Console.WriteLine();
-            Console.WriteLine(falhas == 0 ? "TUDO CERTO: " + ok + " verificações" : falhas + " FALHAS de " + (ok + falhas));
+            Console.WriteLine((falhas == 0 ? "TUDO CERTO: " + ok + " verificações" : falhas + " FALHAS de " + (ok + falhas)) + " em " + relogio.Elapsed.TotalSeconds.ToString("0.0") + " s");
             return falhas == 0 ? 0 : 1;
         }
 
         static void Roda(string nome, Action teste)
         {
-            Console.WriteLine("- " + nome);
+            var t = Stopwatch.StartNew();
             try { teste(); }
             catch (Exception e) { falhas++; Console.WriteLine("  ERRO: " + e); }
+            Console.WriteLine("- " + nome + " (" + t.ElapsedMilliseconds + " ms)");
         }
 
         static void Prepara()

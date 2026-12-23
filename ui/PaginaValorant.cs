@@ -13,6 +13,7 @@ namespace Sato_fps.Ui
         public override string Id { get { return "valorant"; } }
         public override string Nome { get { return "Valorant"; } }
         public override string Icone { get { return Icones.Mira; } }
+        public override string Grupo { get { return "Jogar"; } }
 
         public bool MostrarResultado;       // aberta pelo vigia quando o jogo fechou
 

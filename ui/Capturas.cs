@@ -18,9 +18,14 @@ namespace Sato_fps.Ui
             public Tamanho(string nome, double w, double h, double escala) { Nome = nome; W = w; H = h; Escala = escala; }
         }
 
-        public static void Prepara(Application app, Principal p, string pasta)
+        static string[] so;       // --so inicio,jogos,dialogos: so essas telas
+        static bool Quer(string id) { return so == null || so.Contains(id); }
+
+        public static void Prepara(Application app, Principal p, string pasta, string filtro)
         {
+            so = filtro == null ? null : filtro.Split(',');
             Directory.CreateDirectory(pasta);
+            p.Capturando = true;
             Window j = p.Janela;
             j.ShowActivated = false;
             j.ShowInTaskbar = false;
@@ -40,6 +45,7 @@ namespace Sato_fps.Ui
             var tamanhos = new[] { new Tamanho("100", 1200, 780, 1.0), new Tamanho("150", 1150, 660, 1.5) };
             foreach (Pagina pg in p.Paginas.ToList())
             {
+                if (!Quer(pg.Id)) continue;
                 var ajustes = pg as PaginaAjustes;
                 string[] abas = ajustes != null ? new[] { Catalogo.Recomendados, Catalogo.Populares } : new string[] { null };
                 foreach (string aba in abas)
@@ -60,6 +66,7 @@ namespace Sato_fps.Ui
                 }
             }
 
+            if (!Quer("dialogos")) return;
             p.Janela.Width = 1200; p.Janela.Height = 780;
             p.Vai("ajustes");
             await Espera(p.Atual);

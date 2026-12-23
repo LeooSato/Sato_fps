@@ -14,6 +14,7 @@ namespace Sato_fps.Ui
         public override string Id { get { return "inicializacao"; } }
         public override string Nome { get { return "Inicialização e limpeza"; } }
         public override string Icone { get { return Icones.Ligar; } }
+        public override string Grupo { get { return "Otimizar"; } }
 
         ContentControl lugarApps, lugarLimpeza, lugarHibernacao;
         TextBlock resumoApps, totalMarcado;

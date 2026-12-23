@@ -14,6 +14,8 @@ namespace Sato_fps
         public const string Velocidade = "\uEC4A", Equalizador = "\uE9E9", Janela = "\uE737", Mensagem = "\uE8BD", Relogio = "\uE823";
         public const string Pasta = "\uE8B7", Lixeira = "\uE74D", Bloqueio = "\uE72E", Grafico = "\uE9D9", Copilot = "\uE99A";
         public const string Mira = "\uF272", Fone = "\uE95B", Salvar = "\uE74E", Parar = "\uE71A", Disco = "\uEDA2", Lua = "\uE708";
+        public const string Baixar = "\uE896", Saude = "\uE95E", Biblioteca = "\uE8F1", Lab = "\uE9A1", Voltar = "\uE72B";
+        public const string Tocar = "\uE768", Atalho = "\uE71B", Internet = "\uE774", Mao = "\uE7C9", Filtro = "\uE71C";
     }
 
     public static partial class Catalogo

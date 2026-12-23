@@ -13,6 +13,7 @@ namespace Sato_fps.Ui
         public override string Id { get { return "fps"; } }
         public override string Nome { get { return "Medir FPS"; } }
         public override string Icone { get { return Icones.Velocidade; } }
+        public override string Grupo { get { return "Jogar"; } }
 
         public bool MostrarResultado;
 

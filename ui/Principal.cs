@@ -23,6 +23,8 @@ namespace Sato_fps.Ui
         public abstract string Id { get; }
         public abstract string Nome { get; }
         public abstract string Icone { get; }
+        public virtual string Grupo { get { return "PC"; } }      // Jogar, Otimizar ou PC
+        public virtual string Dentro { get { return null; } }     // id da pagina que leva a esta (fica fora do menu)
         public Task Pronta = Task.FromResult(0);      // termina quando a pagina acabou de ler os dados
         public abstract FrameworkElement Monta();
     }
@@ -50,6 +52,7 @@ namespace Sato_fps.Ui
         IInputElement focoAntes;
         bool navegando;
         int ocupados;
+        public bool Capturando;         // modo --capturas: nada de internet nem de gravar
 
         public bool SoLeitura { get { return !Sistema.EhAdmin; } }
 
@@ -147,14 +150,22 @@ namespace Sato_fps.Ui
                 icone.Text = Icones.Escudo; icone.Foreground = U.Cor("SeloVerde");
                 titulo.Text = "Administrador";
             }
-            texto.Text = "Sato_fps " + Versao.Texto + " · sem internet";
+            texto.Text = "Versão " + Versao.Texto;
         }
 
         void MontaMenu()
         {
+            string grupo = null;
             foreach (Pagina p in Paginas)
             {
-                if (p.Id == "restaurar") menu.Children.Add(U.Divisor(8, 12));
+                if (p.Dentro != null && Busca(p.Dentro) != null) continue;
+                if (p.Grupo != grupo)
+                {
+                    var g = U.Texto(p.Grupo, "TxtLegenda");
+                    g.Margin = new Thickness(14, grupo == null ? 0 : 12, 0, 6);
+                    menu.Children.Add(g);
+                    grupo = p.Grupo;
+                }
                 var rb = new RadioButton();
                 rb.Style = U.Estilo("ItemNav");
                 rb.GroupName = "menu";
@@ -163,6 +174,7 @@ namespace Sato_fps.Ui
                 AutomationProperties.SetName(rb, p.Nome);
                 string id = p.Id;
                 rb.Checked += (s, e) => { if (!navegando) Vai(id); };
+                rb.Click += (s, e) => { if (Atual != null && Atual.Id != id) Vai(id); };     // de uma pagina de dentro de volta para esta
                 itensMenu[id] = rb;
                 menu.Children.Add(rb);
             }
@@ -176,7 +188,8 @@ namespace Sato_fps.Ui
             Pagina p = Busca(id) ?? Paginas[0];
             Atual = p;
             navegando = true;
-            itensMenu[p.Id].IsChecked = true;
+            RadioButton item;
+            if (itensMenu.TryGetValue(p.Id, out item) || (p.Dentro != null && itensMenu.TryGetValue(p.Dentro, out item))) item.IsChecked = true;
             navegando = false;
             FrameworkElement tela;
             try { tela = p.Monta(); }

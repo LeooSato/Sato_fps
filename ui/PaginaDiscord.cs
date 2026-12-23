@@ -11,6 +11,7 @@ namespace Sato_fps.Ui
         public override string Id { get { return "discord"; } }
         public override string Nome { get { return "Discord"; } }
         public override string Icone { get { return Icones.Fone; } }
+        public override string Grupo { get { return "Otimizar"; } }
 
         ContentControl lugarEstado, lugarAjustes;
 

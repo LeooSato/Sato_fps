@@ -254,8 +254,8 @@
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Foreground" Value="{StaticResource TextoSec}"/>
     <Setter Property="FontSize" Value="14"/>
-    <Setter Property="Height" Value="44"/>
-    <Setter Property="Margin" Value="0,0,0,4"/>
+    <Setter Property="Height" Value="40"/>
+    <Setter Property="Margin" Value="0,0,0,2"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">

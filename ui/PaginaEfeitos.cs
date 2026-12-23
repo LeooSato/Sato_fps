@@ -13,6 +13,7 @@ namespace Sato_fps.Ui
         public override string Id { get { return "efeitos"; } }
         public override string Nome { get { return "Efeitos visuais"; } }
         public override string Icone { get { return Icones.Efeitos; } }
+        public override string Grupo { get { return "Otimizar"; } }
 
         static readonly string[] Opcoes = { "melhor", "equilibrado", "desempenho", "personalizado" };
 

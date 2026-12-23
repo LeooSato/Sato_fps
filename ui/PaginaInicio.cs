@@ -42,8 +42,9 @@ namespace Sato_fps.Ui
         public override string Id { get { return "inicio"; } }
         public override string Nome { get { return "Início"; } }
         public override string Icone { get { return Icones.Inicio; } }
+        public override string Grupo { get { return "Jogar"; } }
 
-        ContentControl lugarResumo, lugarProtecoes, lugarAlertas, lugarPc, lugarCs2;
+        ContentControl lugarAtualizacao, lugarResumo, lugarProtecoes, lugarAlertas, lugarPc, lugarCs2;
 
         class Leitura
         {
@@ -61,6 +62,8 @@ namespace Sato_fps.Ui
         {
             var raiz = new StackPanel();
             raiz.Children.Add(U.Cabecalho("Início", "Resumo do PC e do que já está otimizado.", null));
+            lugarAtualizacao = Lugar(null);
+            raiz.Children.Add(lugarAtualizacao);
 
             var topo = new GradeResponsiva();
             topo.LarguraMinima = 380; topo.MaxColunas = 2;
@@ -81,6 +84,7 @@ namespace Sato_fps.Ui
             lugarCs2 = Lugar(null);
             raiz.Children.Add(lugarCs2);
             Pronta = Carrega();
+            var ignora = AtualizacaoUi.Preenche(P, lugarAtualizacao);
             return raiz;
         }
 

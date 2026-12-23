@@ -76,6 +76,9 @@ namespace Sato_fps.Ui
             pilha.Children.Add(abrir);
             raiz.Children.Add(U.Cartao(pilha));
 
+            raiz.Children.Add(U.Secao("Atualizações", null));
+            raiz.Children.Add(AtualizacaoUi.Cartao(P));
+
             // relatorio para amigos mandarem
             raiz.Children.Add(U.Secao("Relatório do PC", "Para mandar para quem te passou o Sato_fps quando algo não funcionar."));
             var rel = new StackPanel();
@@ -87,7 +90,7 @@ namespace Sato_fps.Ui
             var cartaoRel = U.Cartao(rel);
             raiz.Children.Add(cartaoRel);
 
-            var rodape = U.Texto("Sato_fps " + Versao.Texto + " · não acessa a internet e não envia nada · " + Sistema.Versao(), "TxtLegenda");
+            var rodape = U.Texto("Sato_fps " + Versao.Texto + " · não envia nada do seu PC · " + Sistema.Versao(), "TxtLegenda");
             rodape.Margin = new Thickness(0, 24, 0, 0);
             raiz.Children.Add(rodape);
             return raiz;
