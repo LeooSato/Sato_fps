@@ -5,6 +5,8 @@ using Sato_fps;
 // Sem este atributo o .NET roda o app no modo de compatibilidade do 4.0
 // (sem escala por monitor e com comportamentos antigos do WPF)
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
+// o app roda como administrador: DLL do driver so da pasta do Windows, nunca de ao lado do .exe
+[assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
 [assembly: AssemblyTitle("Sato_fps")]
 [assembly: AssemblyProduct("Sato_fps")]
 [assembly: AssemblyDescription("Ajustes de desempenho do Windows para jogos")]

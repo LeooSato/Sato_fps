@@ -37,7 +37,7 @@ namespace Sato_fps
 
         static bool Vivo(int pid)
         {
-            try { using (Process p = Process.GetProcessById(pid)) return !p.HasExited && p.ProcessName.Equals("Sato_fps", StringComparison.OrdinalIgnoreCase); }
+            try { using (Process p = Process.GetProcessById(pid)) return !p.HasExited && Sistema.EhDoApp(p.ProcessName); }
             catch { return false; }
         }
 

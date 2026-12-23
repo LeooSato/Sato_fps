@@ -278,7 +278,7 @@ namespace Sato_fps
         static readonly string[] NaoSaoJogos = {
             "explorer", "dwm", "msedge", "msedgewebview2", "chrome", "firefox", "opera", "opera_gx", "brave", "vivaldi",
             "Discord*", "steamwebhelper", "steam", "EpicGamesLauncher", "EpicWebHelper", "Riot Client", "RiotClient*",
-            "Battle.net", "EADesktop", "EALauncher", "GalaxyClient", "upc", "Sato_fps", "obs64", "obs32", "Spotify", "Teams", "ms-teams",
+            "Battle.net", "EADesktop", "EALauncher", "GalaxyClient", "upc", "Sato_fps", Sistema.MeuNome, "obs64", "obs32", "Spotify", "Teams", "ms-teams",
             "Code", "devenv", "claude", "vlc", "mpc-hc64", "PotPlayerMini64", "TextInputHost", "ApplicationFrameHost", "SearchHost",
             "StartMenuExperienceHost", "ShellExperienceHost", "RadeonSoftware", "NVIDIA app", "nvcontainer" };
 

@@ -19,6 +19,14 @@ namespace Sato_fps
         public static bool Simulado;
 
         static bool? admin;
+        // Nome do processo do app. Quem baixa duas vezes fica com "Sato_fps (1).exe", entao nao da para fixar "Sato_fps".
+        public static readonly string MeuNome = NomeDoProcesso();
+        static string NomeDoProcesso() { using (Process p = Process.GetCurrentProcess()) return p.ProcessName; }
+        public static bool EhDoApp(string processo)
+        {
+            return string.Equals(processo, "Sato_fps", StringComparison.OrdinalIgnoreCase) || string.Equals(processo, MeuNome, StringComparison.OrdinalIgnoreCase);
+        }
+
         public static bool EhAdmin
         {
             get

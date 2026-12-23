@@ -42,7 +42,7 @@ namespace Sato_fps
         // Nunca fecha, em nenhum jogo (anti-cheat e o proprio app). O launcher e o jogo vem de Jogo.Travados.
         static readonly string[] Travados = {
             "vgc", "vgtray", "FACEIT", "faceitclient", "FaceitService", "EasyAntiCheat*", "BEService*", "BEDaisy",
-            "GamersClub*", "ESEA*", "Sato_fps" };
+            "GamersClub*", "ESEA*", "Sato_fps", Sistema.MeuNome };
 
         // Voz: ficam abertos, mas abaixo do jogo na fila do processador (opcao "VozBaixa")
         static readonly string[] AppsDeVoz = { "Discord", "DiscordPTB", "DiscordCanary", "ts3client_win64", "ts3client_win32", "TeamSpeak", "Mumble" };
