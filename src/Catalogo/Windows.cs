@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace Sato_fps
 {
@@ -16,6 +19,7 @@ namespace Sato_fps
         public const string Mira = "\uF272", Fone = "\uE95B", Salvar = "\uE74E", Parar = "\uE71A", Disco = "\uEDA2", Lua = "\uE708";
         public const string Baixar = "\uE896", Saude = "\uE95E", Biblioteca = "\uE8F1", Lab = "\uE9A1", Voltar = "\uE72B";
         public const string Tocar = "\uE768", Atalho = "\uE71B", Internet = "\uE774", Mao = "\uE7C9", Filtro = "\uE71C";
+        public const string Teclado = "\uE765", Widgets = "\uE8A9", Exportar = "\uE898", Importar = "\uE8B5", Fechar = "\uE711";
     }
 
     public static partial class Catalogo
@@ -50,6 +54,22 @@ namespace Sato_fps
             return Lol.Busca(id) ?? Valorant.Busca(id);
         }
 
+        // ---- busca da pagina de ajustes: sem ligar para acento nem maiuscula ----
+        public static string Simples(string texto)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in (texto ?? "").Normalize(NormalizationForm.FormD))
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(char.ToLowerInvariant(c));
+            return sb.ToString();
+        }
+
+        // Todas as palavras procuradas tem que aparecer no titulo, na descricao ou na nota
+        public static bool Combina(Ajuste a, string procura)
+        {
+            string texto = Simples(a.Titulo + "\n" + a.Descricao + "\n" + a.Nota);
+            return Simples(procura).Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).All(texto.Contains);
+        }
+
         static Ajuste Novo(string id, string titulo, string secao, string icone)
         {
             var a = new Ajuste();
@@ -67,12 +87,58 @@ namespace Sato_fps
         const string GameConfig = @"System\GameConfigStore";
         const string Mouse = @"Control Panel\Mouse";
 
+        const string Pacotes = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+
         static bool CopilotInstalado()
         {
-            const string pacotes = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
-            if (Registro.Subchaves(Raiz.HKCU, pacotes).Any(p => p.StartsWith("Microsoft.Copilot_", StringComparison.OrdinalIgnoreCase))) return true;
+            if (Registro.Subchaves(Raiz.HKCU, Pacotes).Any(p => p.StartsWith("Microsoft.Copilot_", StringComparison.OrdinalIgnoreCase))) return true;
             if (Sistema.Build == 22621 || Sistema.Build == 22631) return true;        // Copilot antigo, na lateral
             return Registro.LeInt(Raiz.HKCU, ExplorerAvancado, "ShowCopilotButton") == 1;
+        }
+
+        // Navegador instalado, pelo registro que o Windows usa para achar programas
+        static bool TemPrograma(string exe)
+        {
+            const string k = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\";
+            string caminho = Registro.LeTexto(Raiz.HKLM, k + exe, "") ?? Registro.LeTexto(Raiz.HKCU, k + exe, "");
+            return caminho != null && File.Exists(caminho.Trim('"'));
+        }
+
+        static List<Op> OpsNavegadores()
+        {
+            const string edge = @"SOFTWARE\Policies\Microsoft\Edge", chrome = @"SOFTWARE\Policies\Google\Chrome";
+            var ops = new List<Op>();
+            if (TemPrograma("msedge.exe"))
+            {
+                // sem a regra, quem decide e a pessoa nas opcoes do navegador: por isso nao tem padrao aqui
+                ops.Add(Hklm(edge, "StartupBoostEnabled", 0, null));
+                ops.Add(Hklm(edge, "BackgroundModeEnabled", 0, null));
+            }
+            if (TemPrograma("chrome.exe")) ops.Add(Hklm(chrome, "BackgroundModeEnabled", 0, null));
+            foreach (OpRegistro o in ops) o.Rotulo = (o.Caminho == edge ? "Edge: " : "Chrome: ") + o.Nome + " = 0";
+            return ops;
+        }
+
+        // Atalhos de acessibilidade do teclado que abrem uma janela no meio do jogo
+        static OpAtalho[] AtalhosTeclado()
+        {
+            return new[] { new OpAtalho("StickyKeys", 510, "Shift 5 vezes"), new OpAtalho("Keyboard Response", 126, "segurar o Shift direito"),
+                           new OpAtalho("ToggleKeys", 62, "segurar o Num Lock") };
+        }
+
+        static string TeclasEmUso()
+        {
+            string[] nomes = { "Teclas de Aderência", "Teclas de Filtro", "Teclas de Alternância" };
+            OpAtalho[] ops = AtalhosTeclado();
+            var usa = nomes.Where((n, i) => (ops[i].Flags() & OpAtalho.Ligado) != 0).ToList();
+            return usa.Count == 0 ? null : string.Join(" e ", usa);
+        }
+
+        // Preferencia "alto desempenho" para cada jogo da biblioteca (2 = DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE)
+        static List<Op> OpsPlacaPorJogo()
+        {
+            return Biblioteca.Lista(false).Select(Biblioteca.ExeDoJogo).Where(e => e != null).Distinct(StringComparer.OrdinalIgnoreCase)
+                             .Select(e => (Op)new OpDirectX(e, "GpuPreference", "2")).ToList();
         }
 
         public static void MouseAoVivo()
@@ -216,6 +282,70 @@ namespace Sato_fps
                 OpRegistro.Texto(Raiz.HKCU, Mouse, "MouseThreshold1", "0", "6"),
                 OpRegistro.Texto(Raiz.HKCU, Mouse, "MouseThreshold2", "0", "10"));
             a.DepoisDeMudar = MouseAoVivo;
+            l.Add(a);
+
+            a = Novo("teclas-aderencia", "Janela das teclas de aderência", Recomendados, Icones.Teclado);
+            a.Descricao = "Tira o atalho que abre uma janela do Windows no meio do jogo quando você aperta Shift 5 vezes ou segura o Shift direito ou o Num Lock.";
+            a.Nota = "Só o atalho sai. As teclas de aderência, de filtro e de alternância continuam em Configurações > Acessibilidade > Teclado.";
+            a.Efeitos = new[] { "Sem interrupção" }; a.Prova = "Comprovado";
+            a.CriaOps = () => AtalhosTeclado().Cast<Op>().ToList();
+            a.NaoSeAplica = () =>
+            {
+                string usa = TeclasEmUso();
+                return usa == null ? null : "você usa as " + usa + ", e o atalho serve para ligar e desligar";
+            };
+            a.DepoisDeMudar = () => { foreach (OpAtalho o in AtalhosTeclado()) Spi.DefineAtalho(o.Recurso, !o.NoAlvo()); };
+            l.Add(a);
+
+            a = Novo("navegadores-fundo", "Edge e Chrome em segundo plano", Recomendados, Icones.Internet);
+            a.Descricao = "Impede que o Edge e o Chrome continuem rodando escondidos depois de fechar, e que o Edge já suba junto com o Windows.";
+            a.Nota = "O navegador passa a mostrar \"gerenciado pela organização\": é só esta regra. Sites e extensões não avisam mais com ele fechado. Vale quando ele abrir de novo.";
+            a.Aviso = "o navegador passa a mostrar \"gerenciado pela organização\"";
+            a.Efeitos = new[] { "Menos coisa rodando" }; a.Prova = "Efeito pequeno";
+            a.CriaOps = OpsNavegadores;
+            a.NaoSeAplica = () => TemPrograma("msedge.exe") || TemPrograma("chrome.exe") ? null : "o Edge e o Chrome não estão instalados";
+            l.Add(a);
+
+            a = Novo("widgets", "Widgets desligados", Recomendados, Icones.Widgets);
+            a.Descricao = Sistema.Win11 ? "Tira os Widgets do Windows, que carregam clima e notícias em segundo plano."
+                                        : "Tira \"Notícias e interesses\" da barra de tarefas, que carrega clima e notícias em segundo plano.";
+            a.Nota = "O clima some da barra de tarefas.";
+            a.Efeitos = new[] { "Menos coisa rodando" }; a.Prova = "Efeito pequeno";
+            a.PedeReinicio = true;
+            a.CriaOps = () => Lista(Sistema.Win11 ? Hklm(@"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0, 1)
+                                                  : Hklm(@"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds", 0, 1));
+            a.NaoSeAplica = () =>
+            {
+                if (!Sistema.Win11) return Sistema.Build >= 19041 ? null : "este Windows não tem Notícias e interesses";
+                return Registro.Subchaves(Raiz.HKCU, Pacotes).Any(p => p.StartsWith("MicrosoftWindows.Client.WebExperience_", StringComparison.OrdinalIgnoreCase))
+                    ? null : "os Widgets não estão instalados";
+            };
+            a.DepoisDeMudar = Sistema.AvisaMudancas;
+            l.Add(a);
+
+            a = Novo("pesquisa-internet", "Sugestões da internet na pesquisa", Recomendados, Icones.Busca);
+            a.Descricao = "A pesquisa do Iniciar mostra só o que está no PC, sem resultados do Bing nem os destaques do dia.";
+            a.Nota = "Há relatos de resultados da internet que continuam aparecendo no Windows 11. O Explorador de Arquivos também deixa de lembrar o que você já buscou.";
+            a.Efeitos = new[] { "Menos coisa rodando", "Privacidade" }; a.Prova = "Efeito pequeno";
+            a.PedeReinicio = true;
+            a.CriaOps = () => Lista(
+                Hkcu(@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1, 0),
+                Hklm(@"SOFTWARE\Policies\Microsoft\Windows\Windows Search", "EnableDynamicContentInWSB", 0, 1));
+            a.NaoSeAplica = () => Sistema.Build >= 19041 ? null : "precisa do Windows 10 2004 ou mais novo";
+            a.DepoisDeMudar = Sistema.AvisaMudancas;
+            l.Add(a);
+
+            a = Novo("placa-por-jogo", "Placa de vídeo certa em cada jogo", Recomendados, Icones.Chip);
+            a.Descricao = "Em notebook com duas placas de vídeo, faz cada jogo instalado abrir na placa mais forte.";
+            a.Nota = "Só muda algo se o jogo abria na placa econômica. Jogo do Xbox fica de fora: escolha em Configurações > Sistema > Tela > Elementos gráficos.";
+            a.Efeitos = new[] { "Mais FPS" }; a.Prova = "Efeito pequeno";
+            a.CriaOps = OpsPlacaPorJogo;
+            a.NaoSeAplica = () =>
+            {
+                if (Hardware.Gpus().Count < 2) return "este PC tem uma placa de vídeo só";
+                if (!Hardware.TemBateria()) return "só serve para notebook com duas placas de vídeo";
+                return OpsPlacaPorJogo().Count > 0 ? null : "nenhum jogo encontrado";
+            };
             l.Add(a);
 
             return l;

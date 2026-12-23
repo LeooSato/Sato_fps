@@ -64,6 +64,7 @@ namespace Sato_fps.Ui
                     await Espera(pg);
                     SalvaInteira(p, Path.Combine(pasta, nome + "-inteira.png"));
                 }
+                if (ajustes != null) await Ajustes(p, ajustes, pasta, tamanhos);
             }
 
             if (!Quer("dialogos")) return;
@@ -101,6 +102,27 @@ namespace Sato_fps.Ui
             await Task.Delay(2500);
             Salva(p, 1200, 780, 1.0, Path.Combine(pasta, "hard-100.png"));
             p.Cancela();
+        }
+
+        // Busca com resultado e vazia, filtro e a conferencia de um perfil importado
+        static async Task Ajustes(Principal p, PaginaAjustes pg, string pasta, Tamanho[] tamanhos)
+        {
+            pg.Aba = Catalogo.Recomendados;
+            var perfil = Perfil.Le(Perfil.Texto(new[] { "teclas-aderencia", "navegadores-fundo", "rede-economia", "mpo", "modo-jogo", "telemetria", "copilot", "placa-por-jogo", "ajuste-do-futuro" }));
+            PlanoPerfil plano = await Task.Run(() => perfil.Compara());
+            foreach (Tamanho t in tamanhos)
+            {
+                p.Janela.Width = t.W; p.Janela.Height = t.H;
+                foreach (string[] caso in new[] { new[] { "busca", "rede", "" }, new[] { "vazio", "xadrez", "" }, new[] { "faltam", "", "s" }, new[] { "importar", "", "" } })
+                {
+                    pg.Procura = caso[1]; pg.SoFaltam = caso[2] == "s";
+                    p.Vai(pg.Id);
+                    await Espera(pg);
+                    if (caso[0] == "importar") { var ignora = pg.Confere(plano); await Task.Delay(500); }
+                    Salva(p, t.W, t.H, t.Escala, Path.Combine(pasta, "ajustes-" + caso[0] + "-" + t.Nome + ".png"));
+                    if (caso[0] == "importar") p.Cancela();
+                }
+            }
         }
 
         static async Task Espera(Pagina pg)

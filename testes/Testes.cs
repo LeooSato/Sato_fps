@@ -113,6 +113,7 @@ namespace Sato_fps
             Registro.Cria(Raiz.HKCU, @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages\Microsoft.Copilot_1.0.0.0_x64__8wekyb3d8bbwe").Dispose();
             Registro.Grava(Raiz.HKLM, @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{11111111-2222-3333-4444-555555555555}", "DhcpIPAddress", "192.168.0.10", RegistryValueKind.String);
             Registro.Grava(Raiz.HKLM, @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{66666666-2222-3333-4444-555555555555}", "DhcpIPAddress", "0.0.0.0", RegistryValueKind.String);
+            PreparaAjustesNovos();
             Catalogo.Recarrega();
         }
 
@@ -188,7 +189,7 @@ namespace Sato_fps
                 Confere(!Backup.Tem(a.Id), a.Id + ": backup limpo depois de desfazer");
                 Confere(Igual(antes, Retrato(), a.Id), a.Id + ": tudo igual a antes");
             }
-            Confere(Catalogo.Todos().Count == 24, "24 ajustes no catálogo (" + Catalogo.Todos().Count + ")");
+            Confere(Catalogo.Todos().Count == 31, "31 ajustes no catálogo (" + Catalogo.Todos().Count + ")");
         }
 
         static readonly Random sorte = new Random(7);

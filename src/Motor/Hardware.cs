@@ -58,6 +58,10 @@ namespace Sato_fps
             return lista;
         }
 
+        // Testes: placas e bateria de mentira (null = volta a ler o PC)
+        static bool? bateriaFalsa;
+        public static void Simula(List<InfoGpu> placas, bool? bateria) { gpus = placas; bateriaFalsa = bateria; }
+
         static List<InfoGpu> gpus;
         public static List<InfoGpu> Gpus()
         {
@@ -237,6 +241,7 @@ namespace Sato_fps
         // Notebook: tem bateria (para avisar o que muda na energia)
         public static bool TemBateria()
         {
+            if (bateriaFalsa.HasValue) return bateriaFalsa.Value;
             try { return Wmi(@"\\.\root\cimv2", "SELECT Name FROM Win32_Battery").Count > 0; }
             catch { return false; }
         }

@@ -281,6 +281,7 @@ namespace Sato_fps.Ui
                 case "Estabilidade": ico = Icones.Escudo; break;
                 case "Privacidade": ico = Icones.Bloqueio; break;
                 case "Só visual": ico = Icones.Efeitos; break;
+                case "Sem interrupção": ico = Icones.Jogo; break;
                 default: ico = null; break;
             }
             return Selo(efeito, "violeta", ico);

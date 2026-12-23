@@ -78,6 +78,7 @@ namespace Sato_fps
         public string Prova;
         public bool PedeReinicio;
         public string Confirmar;               // pergunta antes de aplicar (null = nao pergunta)
+        public string Aviso;                   // linha curta nas listas onde se aplicam varios de uma vez
         public Func<string> NaoSeAplica;       // motivo, ou null se serve para este PC
         public Func<List<Op>> CriaOps;
         public Action DepoisDeMudar;
@@ -235,6 +236,7 @@ namespace Sato_fps
             switch (o.Tipo)
             {
                 case "reg": OpRegistro.Restaura(o); break;
+                case "atalho": OpAtalho.Restaura(o); break;
                 case "servico": OpServico.Restaura(o); break;
                 case "plano": OpPlano.Restaura(o); break;
                 case "bcd": OpBcd.Restaura(o); break;
@@ -334,18 +336,20 @@ namespace Sato_fps
         }
     }
 
-    // DirectXUserGlobalSettings: "Chave=Valor;Chave2=Valor2;". Mexe so na chave do ajuste.
+    // DirectXUserGlobalSettings, ou o caminho de um jogo: "Chave=Valor;Chave2=Valor2;". Mexe so na chave do ajuste.
     public class OpDirectX : OpRegistro
     {
         public string Item, ItemValor;
 
-        public OpDirectX(string item, string valor)
-            : base(Raiz.HKCU, @"Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings", null, RegistryValueKind.String, null)
+        public OpDirectX(string item, string valor) : this("DirectXUserGlobalSettings", item, valor) { }
+
+        public OpDirectX(string nome, string item, string valor)
+            : base(Raiz.HKCU, @"Software\Microsoft\DirectX\UserGpuPreferences", nome, null, RegistryValueKind.String, null)
         {
             Item = item; ItemValor = valor;
         }
 
-        public override string Descricao { get { return "DirectXUserGlobalSettings: " + Item + "=" + ItemValor; } }
+        public override string Descricao { get { return Nome.Substring(Nome.LastIndexOf('\\') + 1) + ": " + Item + "=" + ItemValor; } }
 
         public static List<KeyValuePair<string, string>> Separa(string texto)
         {
@@ -383,6 +387,56 @@ namespace Sato_fps
         {
             string atual = Registro.LeTexto(Raiz, Caminho, Nome);
             Registro.Grava(Raiz, Caminho, Nome, Junta(atual, Item, ItemValor), RegistryValueKind.String);
+        }
+    }
+
+    // Atalho de um recurso de acessibilidade do teclado (o "Flags" dele): tira so o bit do atalho
+    // e deixa os outros como a pessoa escolheu.
+    public class OpAtalho : Op
+    {
+        public const int Ligado = 1, Atalho = 4;      // iguais em STICKYKEYS, FILTERKEYS e TOGGLEKEYS
+        public string Recurso, Gesto;
+        public int Padrao;                            // o que o Windows usa quando o valor nao existe
+
+        public OpAtalho(string recurso, int padrao, string gesto) { Recurso = recurso; Padrao = padrao; Gesto = gesto; }
+
+        string Caminho { get { return @"Control Panel\Accessibility\" + Recurso; } }
+        public override string Tipo { get { return "atalho"; } }
+        public override string Alvo { get { return "HKCU|" + Caminho + "|Flags"; } }
+        public override string Descricao { get { return Recurso + ": sem o atalho (" + Gesto + ")"; } }
+        public override bool PorUsuario { get { return true; } }
+
+        public int Flags() { int v; return int.TryParse(Registro.LeTexto(Raiz.HKCU, Caminho, "Flags"), out v) ? v : Padrao; }
+
+        public override bool NoAlvo() { return (Flags() & Atalho) == 0; }
+
+        static string Texto(int v) { return v.ToString(CultureInfo.InvariantCulture); }
+
+        public override Original Captura()
+        {
+            Original o = OpRegistro.Texto(Raiz.HKCU, Caminho, "Flags", "", null).Captura();
+            o.Tipo = Tipo; o.Descricao = Descricao;
+            o.Extra = Texto(Flags() & ~Atalho);       // o que o app vai gravar
+            return o;
+        }
+
+        public override void Aplica(Original original)
+        {
+            Registro.Grava(Raiz.HKCU, Caminho, "Flags", Texto(Flags() & ~Atalho), RegistryValueKind.String);
+        }
+
+        public static void Restaura(Original o)
+        {
+            string[] p = o.Alvo.Split(new[] { '|' }, 3);
+            string atual = Registro.LeTexto(Raiz.HKCU, p[1], p[2]);
+            int agora, antes;
+            // a pessoa mudou outra opcao do recurso (ou ligou ele) depois: devolve so o atalho
+            if (atual != o.Extra && int.TryParse(atual, out agora))
+            {
+                bool tinha = !int.TryParse(o.Valor, out antes) || (antes & Atalho) != 0;
+                Registro.Grava(Raiz.HKCU, p[1], p[2], Texto(tinha ? agora | Atalho : agora & ~Atalho), RegistryValueKind.String);
+            }
+            else OpRegistro.Restaura(o);
         }
     }
 
