@@ -43,16 +43,16 @@ namespace Sato_fps
             Console.OutputEncoding = Encoding.UTF8;
             if (args.Length < 2 || args[0] != "--parte") return RodaTudo();
             int i = int.Parse(args[1].Split('/')[0]), n = int.Parse(args[1].Split('/')[1]);
-            pasta = Path.Combine(Path.GetTempPath(), "Sato_fps-testes-" + Process.GetCurrentProcess().Id);
+            string raiz = pasta = Path.Combine(Path.GetTempPath(), "Sato_fps-testes-" + Process.GetCurrentProcess().Id);
             try
             {
-                Prepara();
-                for (int k = i; k < Lista.Length; k += n) Roda(Lista[k].Key, Lista[k].Value);
+                // cada teste comeca do zero: a divisao em partes muda com o processador e a ordem nao pode mudar o resultado
+                for (int k = i; k < Lista.Length; k += n) { pasta = Path.Combine(raiz, k.ToString()); Prepara(); Roda(Lista[k].Key, Lista[k].Value); }
             }
             finally
             {
                 try { Registry.CurrentUser.DeleteSubKeyTree(RaizTeste, false); } catch { }
-                try { Directory.Delete(pasta, true); } catch { }
+                try { Directory.Delete(raiz, true); } catch { }
             }
             Console.WriteLine("#" + ok + ";" + falhas);
             return falhas == 0 ? 0 : 1;
