@@ -109,7 +109,7 @@ namespace Sato_fps.Ui
                     Cs2Info cs = Cs2Config.Acha();
                     InfoMonitor tela = Hardware.Monitor();
                     var x = new Tela();
-                    x.Grupos = ConfigPro.Compara(pro, cs, tela, (w, h) => Hardware.Frequencias(tela.Dispositivo, w, h), dpi);
+                    x.Grupos = ConfigPro.Compara(pro, cs, tela, dpi);
                     var minha = Cs2Config.Le(cs.ArquivoUsuario);
                     x.Minha = Mira.DosCampos(k => { string v; return minha.TryGetValue(k, out v) ? v : null; });
                     x.Altura = Cs2Config.Inteiro(Cs2Config.Le(cs.ArquivoVideo), "setting.defaultresheight");
@@ -217,7 +217,7 @@ namespace Sato_fps.Ui
                 l.MinHeight = 28; titulo.VerticalAlignment = VerticalAlignment.Center;
                 topo.Children.Add(l);
             }
-            var selo = igual ? U.Selo("Já está igual", "verde", Icones.Ok) : g.Motivo != null ? null : U.Selo(U.Plural(mudam, "diferente", "diferentes"), "violeta", null);
+            var selo = igual ? U.Selo(g.SeloIgual, "verde", Icones.Ok) : g.Motivo != null ? null : U.Selo(U.Plural(mudam, "diferente", "diferentes"), "violeta", null);
             if (selo != null) { selo.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(selo, 1); topo.Children.Add(selo); }
             pilha.Children.Add(topo);
 

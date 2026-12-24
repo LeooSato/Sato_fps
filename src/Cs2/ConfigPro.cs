@@ -36,6 +36,7 @@ namespace Sato_fps
     {
         public string Id, Titulo, Nota, Icone;
         public string Motivo;           // por que nao da para aplicar; null se da
+        public string SeloIgual = "Já está igual";
         public bool Marcado = true, LinhaALinha;
         public List<ItemPro> Itens = new List<ItemPro>();
         public bool Igual { get { return Itens.All(i => i.Igual); } }
@@ -324,12 +325,12 @@ namespace Sato_fps
 
         public const string SemArquivo = "Abra o CS2 uma vez nesta conta: é ele que cria o arquivo de configurações.";
 
-        public static List<GrupoPro> Compara(Pro p, Cs2Info cs, InfoMonitor tela, Func<int, int, List<int>> frequencias, int dpi)
+        public static List<GrupoPro> Compara(Pro p, Cs2Info cs, InfoMonitor tela, int dpi)
         {
             var arq = new Arquivos(cs);
             var l = new List<GrupoPro>();
             if (p.Mira != null || p.MiraAntiga) l.Add(GrupoMira(p, arq));
-            GrupoPro g = GrupoResolucao(p, arq, tela, frequencias);
+            GrupoPro g = GrupoResolucao(p, arq, tela);
             if (g != null) l.Add(g);
 
             g = GrupoDe(p, arq, "video", "Vídeo", Icones.Video, 0);
@@ -415,29 +416,42 @@ namespace Sato_fps
             return g;
         }
 
-        static GrupoPro GrupoResolucao(Pro p, Arquivos arq, InfoMonitor tela, Func<int, int, List<int>> frequencias)
+        // O CS2 so fica em resolucao que a placa lista: fora dela, ele troca sozinho pela mais perto ao abrir (1280x960 vira
+        // 1280x1024, que ja e outra proporcao). Entao a troca e feita aqui, mantendo a proporcao do pro, e explicada.
+        static GrupoPro GrupoResolucao(Pro p, Arquivos arq, InfoMonitor tela)
         {
             int w, h;
             if (!Resolucao(p, out w, out h)) return null;
             var g = new GrupoPro { Id = "resolucao", Titulo = "Resolução", Icone = Icones.Monitor };
-            string texto = w + "x" + h;
             if (arq.Caminhos[0] == null) { g.Motivo = SemArquivo; g.Marcado = false; return g; }
-            List<int> hzs = frequencias(w, h);
-            // o que nao pode e passar do tamanho do monitor; menor que ele o jogo desenha, mesmo fora da lista do driver
-            bool listada = hzs.Count > 0;
-            if (!listada && (w > tela.MaiorLargura || h > tela.MaiorAltura))
+            int minhaW = Cs2Config.Inteiro(arq.Dados[0], "setting.defaultres"), minhaH = Cs2Config.Inteiro(arq.Dados[0], "setting.defaultresheight");
+            bool mantem = false;
+            if (!tela.Modos.Any(m => m[0] == w && m[1] == h))
             {
-                g.Motivo = "O pro joga em " + texto + ", maior que o seu monitor (" + tela.MaiorLargura + "x" + tela.MaiorAltura + "). " + Parecida(w, h, arq, frequencias);
-                g.Marcado = false; return g;
+                string pro = w + "x" + h;
+                int maiorW = tela.Modos.Select(m => m[0]).DefaultIfEmpty(0).Max(), maiorH = tela.Modos.Select(m => m[1]).DefaultIfEmpty(0).Max();
+                bool cabe = w <= maiorW && h <= maiorH;
+                string porque = "O pro joga em " + pro + (cabe ? ", que a sua placa não lista: o CS2 trocaria por outra ao abrir." : ", maior que o seu monitor (" + maiorW + "x" + maiorH + ").");
+                string exata = cabe ? " Para ter a exata, crie a " + pro + " em " + OndeCriar() + " e busque de novo." : "";
+                int wPro = w, hPro = h;
+                List<int[]> iguais = tela.Modos.Where(m => MesmaProporcao(m[0], m[1], wPro, hPro)).OrderBy(m => Math.Abs(m[1] - hPro)).ToList();
+                if (iguais.Count == 0) { g.Motivo = porque + exata; g.Marcado = false; return g; }
+                mantem = iguais.Any(m => m[0] == minhaW && m[1] == minhaH);
+                w = mantem ? minhaW : iguais[0][0]; h = mantem ? minhaH : iguais[0][1];
+                g.Nota = porque + (mantem ? " A sua " + w + "x" + h + " já tem a mesma proporção, então fica." : " A mais perto com a mesma proporção é a " + w + "x" + h + ".") + exata;
+                g.SeloIgual = "Mesma proporção";
             }
-            int hz = listada ? hzs.Max() : tela.HzMax;
+            int hz = tela.Modos.Where(m => m[0] == w && m[1] == h).Max(m => m[2]);
 
-            var i = new ItemPro { Rotulo = "Resolução", Meu = arq.Le(0, "setting.defaultres") + "x" + arq.Le(0, "setting.defaultresheight"), Dele = texto };
-            arq.Poe(i, 0, "setting.defaultres", w.ToString()); arq.Poe(i, 0, "setting.defaultresheight", h.ToString());
-            double r = (double)w / h;
-            arq.Poe(i, 0, "setting.aspectratiomode", r < 1.45 ? "0" : r < 1.69 ? "2" : "1");        // 4:3, 16:10, 16:9
-            if (!listada) i.Aviso = "A sua placa não lista esta resolução. Se o jogo abrir em outra, dá para criar no programa da placa de vídeo.";
-            g.Itens.Add(i);
+            ItemPro i;
+            if (!mantem)
+            {
+                i = new ItemPro { Rotulo = "Resolução", Meu = minhaW + "x" + minhaH, Dele = w + "x" + h };
+                arq.Poe(i, 0, "setting.defaultres", w.ToString()); arq.Poe(i, 0, "setting.defaultresheight", h.ToString());
+                double r = (double)w / h;
+                arq.Poe(i, 0, "setting.aspectratiomode", r < 1.45 ? "0" : r < 1.69 ? "2" : "1");        // 4:3, 16:10, 16:9
+                g.Itens.Add(i);
+            }
 
             i = new ItemPro { Rotulo = "Frequência", Dele = hz + " Hz (o máximo do seu monitor)" };
             int den = Math.Max(1, Cs2Config.Inteiro(arq.Dados[0], "setting.refreshrate_denominator"));
@@ -456,21 +470,12 @@ namespace Sato_fps
             return g;
         }
 
-        static readonly int[] Comuns = { 1024, 768, 1152, 864, 1280, 960, 1440, 1080, 1600, 1200, 1920, 1440, 1280, 1024, 1280, 800, 1440, 900, 1680, 1050, 1920, 1200, 1280, 720, 1600, 900, 1920, 1080, 2560, 1440 };
+        static bool MesmaProporcao(int w, int h, int w2, int h2) { return Math.Abs((double)w / h - (double)w2 / h2) <= 0.02; }
 
-        // A que o monitor tem com a mesma proporcao e a altura mais perto: a imagem fica do mesmo jeito
-        static string Parecida(int w, int h, Arquivos arq, Func<int, int, List<int>> frequencias)
+        static string OndeCriar()
         {
-            int minhaW = Cs2Config.Inteiro(arq.Dados[0], "setting.defaultres"), minhaH = Cs2Config.Inteiro(arq.Dados[0], "setting.defaultresheight");
-            if (minhaW > 0 && minhaH > 0 && Math.Abs((double)minhaW / minhaH - (double)w / h) <= 0.02) return "A sua, " + minhaW + "x" + minhaH + ", já tem a mesma proporção.";
-            int melhorW = 0, melhorH = 0;
-            for (int i = 0; i < Comuns.Length; i += 2)
-            {
-                int a = Comuns[i], b = Comuns[i + 1];
-                if (Math.Abs((double)a / b - (double)w / h) > 0.02 || (melhorH > 0 && Math.Abs(b - h) >= Math.Abs(melhorH - h)) || frequencias(a, b).Count == 0) continue;
-                melhorW = a; melhorH = b;
-            }
-            return melhorH == 0 ? "" : "A mais perto com a mesma proporção é " + melhorW + "x" + melhorH + ": dá para escolher dentro do jogo.";
+            string g = Hardware.FabricanteGpu();
+            return g == "AMD" ? "AMD Software > Tela > Resoluções personalizadas" : g == "NVIDIA" ? "Painel de Controle NVIDIA > Alterar resolução > Personalizar" : "resoluções personalizadas, no programa da placa de vídeo";
         }
 
         // Para o mouse andar igual: o que importa e o DPI vezes a sensibilidade

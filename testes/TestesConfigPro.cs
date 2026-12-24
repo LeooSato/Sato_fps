@@ -164,16 +164,24 @@ namespace Sato_fps
 
         static string[] Tres(Cs2Info cs) { return new[] { cs.ArquivoVideo, cs.ArquivoUsuario, cs.ArquivoMaquina }.Select(f => Convert.ToBase64String(File.ReadAllBytes(f))).ToArray(); }
 
-        static readonly InfoMonitor FullHd = new InfoMonitor { MaiorLargura = 1920, MaiorAltura = 1080, HzMax = 240 };
+        static InfoMonitor Tela(params int[] modos)
+        {
+            var m = new InfoMonitor();
+            for (int i = 0; i < modos.Length; i += 3) m.Modos.Add(new[] { modos[i], modos[i + 1], modos[i + 2] });
+            return m;
+        }
+
+        // Full HD sem 1280x960, como o de muita gente
+        static readonly InfoMonitor FullHd = Tela(1024, 768, 60, 1152, 864, 60, 1152, 864, 200, 1280, 1024, 240, 1440, 1080, 240, 1680, 1050, 240, 1920, 1080, 60, 1920, 1080, 240);
 
         [Teste("config de um pro: aplicar e voltar")]
         static void TesteAplicaPro()
         {
             Cs2Info cs = Cs2DeTeste("pro");
-            Func<int, int, List<int>> hzs = (w, h) => w == 1280 && h == 960 ? new List<int> { 60, 320 } : new List<int>();
+            InfoMonitor tela = Tela(1280, 960, 60, 1280, 960, 320, 1920, 1080, 320);
             string[] antes = Tres(cs);
             Pro p = ConfigPro.Le(PaginaDoPro(MiraDoPro, VideoDoPro));
-            List<GrupoPro> l = ConfigPro.Compara(p, cs, FullHd, hzs, 400);
+            List<GrupoPro> l = ConfigPro.Compara(p, cs, tela, 400);
             Confere(string.Join(",", l.Select(g => g.Id)) == "mira,resolucao,video,viewmodel,radar,sensibilidade" && l.All(g => g.Motivo == null), "seis grupos");
             Confere(Tres(cs).SequenceEqual(antes) && Backup.Todos().Count == 0, "comparar não muda nada");
             Func<string, string, ItemPro> item = (gr, ro) => l.First(x => x.Id == gr).Itens.First(x => x.Rotulo == ro);
@@ -196,12 +204,12 @@ namespace Sato_fps
             Confere(u["name"] == "sensitivity" && u["sensitivity"] == "2.000000" && u["option_duck_method"] == "false", "o resto fica, até com nome de jogador igual a um campo");
             Confere(m["hud_scaling$3"] == "0.95" && m["cl_hud_color"] == "11" && m["cl_radar_always_centered"] == "false" && m["viewmodel_presetpos"] == "0" && m["r_player_visibility_mode"] == "1" && !m.ContainsKey("cl_radar_rotate"), "radar, interface e campo com sufixo");
             Confere(File.Exists(Path.Combine(Path.GetDirectoryName(cs.ArquivoUsuario), "cs2_user_convars_0_slot0.antes-do-sato_fps.txt")) && ConfigPro.TemVolta(), "guarda cópia dos arquivos");
-            Confere(ConfigPro.Aplica(ConfigPro.Compara(p, cs, FullHd, hzs, 400).Where(g => g.Id != "video").ToList(), p.Nome).Mensagem.StartsWith("Nada para mudar"), "de novo: nada para mudar");
+            Confere(ConfigPro.Aplica(ConfigPro.Compara(p, cs, tela, 400).Where(g => g.Id != "video").ToList(), p.Nome).Mensagem.StartsWith("Nada para mudar"), "de novo: nada para mudar");
 
             // outro pro por cima, agora com tudo: a volta e para a config da pessoa, nao para a do primeiro
             p.Mira = Mira.DoCodigo(CodigoExemplo);
             p.Campos["cs2_viewmodel/viewmodel_fov"] = "54";
-            l = ConfigPro.Compara(p, cs, FullHd, hzs, 800);
+            l = ConfigPro.Compara(p, cs, tela, 800);
             foreach (GrupoPro g in l) { g.Marcado = true; foreach (ItemPro i in g.Itens) i.Marcado = true; }
             Confere(ConfigPro.Aplica(l, null).Ok, "segundo pro");
             v = Cs2Config.Le(cs.ArquivoVideo); u = Cs2Config.Le(cs.ArquivoUsuario);
@@ -212,7 +220,7 @@ namespace Sato_fps
             Confere(ConfigPro.Volta().Ok && Tres(cs).SequenceEqual(antes) && Backup.Todos().Count == 0, "volta: os três arquivos idênticos aos de antes");
 
             // pelo Desfazer tudo, e com o jogo tendo tirado um campo no meio do caminho
-            Confere(ConfigPro.Aplica(ConfigPro.Compara(p, cs, FullHd, hzs, 0), null).Ok, "aplicar de novo");
+            Confere(ConfigPro.Aplica(ConfigPro.Compara(p, cs, tela, 0), null).Ok, "aplicar de novo");
             File.WriteAllText(cs.ArquivoUsuario, File.ReadAllText(cs.ArquivoUsuario).Replace("\t\t\"viewmodel_offset_z\"\t\t\"-1.5\"\r\n", ""));
             Confere(Ajuste.DesfazerTudo(Catalogo.Busca).Ok && !File.ReadAllText(cs.ArquivoUsuario).Contains("viewmodel_offset_z") && Cs2Config.Le(cs.ArquivoUsuario)["cl_crosshair_length"] == "8", "desfazer tudo: volta o que ainda existe");
         }
@@ -222,46 +230,52 @@ namespace Sato_fps
         {
             Cs2Info cs = Cs2DeTeste("pro2");
             Pro p = ConfigPro.Le(PaginaDoPro(MiraDoPro, VideoDoPro));
-            Func<string, Func<int, int, List<int>>, GrupoPro> res = (r, hzs) =>
+            Func<string, InfoMonitor, GrupoPro> res = (r, tela) =>
             {
                 p.Campos["cs2_video_settings/resolution"] = r;
-                return ConfigPro.Compara(p, cs, FullHd, hzs, 0).First(x => x.Id == "resolucao");
+                return ConfigPro.Compara(p, cs, tela, 0).First(x => x.Id == "resolucao");
             };
-            Func<int, int, List<int>> nenhuma = (w, h) => new List<int>(), outras = (w, h) => new[] { 768, 1080 }.Contains(h) ? new List<int> { 60 } : new List<int>();
-
-            // cabe no monitor, mas o driver nao lista: aplica, com aviso e a maior frequencia do monitor
-            GrupoPro g = res("1280x960", nenhuma);
-            Confere(g.Motivo == null && g.Marcado && g.Itens[0].Dele == "1280x960" && g.Itens[0].Aviso.Contains("não lista") && g.Itens[1].Dele.StartsWith("240 Hz"), "resolução que cabe no monitor: aplica mesmo fora da lista");
-            Confere(res("1440x1080", outras).Itens[0].Aviso == null, "resolução da lista: sem aviso");
+            // 1280x960 fora da lista: o CS2 trocaria por 1280x1024, que e 5:4
+            GrupoPro g = res("1280x960", FullHd);
+            Confere(g.Motivo == null && g.Marcado && g.Itens[0].Dele == "1152x864" && g.Itens[1].Dele.StartsWith("200 Hz"), "fora da lista: usa a mais perto com a mesma proporção, na maior frequência dela");
+            Confere(g.Nota.Contains("1280x960, que a sua placa não lista") && g.Nota.Contains("a 1152x864") && g.Nota.Contains("crie a 1280x960"), "e explica como ter a exata");
+            string video = File.ReadAllText(cs.ArquivoVideo);
+            File.WriteAllText(cs.ArquivoVideo, video.Replace("\"1920\"", "\"1440\""));
+            g = res("1280x960", FullHd);
+            Confere(!g.Itens.Any(i => i.Rotulo == "Resolução") && g.Nota.Contains("A sua 1440x1080 já tem a mesma proporção") && g.SeloIgual == "Mesma proporção", "a da pessoa já tem a proporção do pro: não mexe");
+            File.WriteAllText(cs.ArquivoVideo, video.Replace("\"1920\"", "\"1280\"").Replace("\"1080\"", "\"960\""));
+            Confere(res("1280x960", FullHd).Itens[0].Dele == "1152x864", "a da pessoa também está fora da lista: troca");
+            File.WriteAllText(cs.ArquivoVideo, video);
+            g = res("1440x1080", FullHd);
+            Confere(g.Nota == null && g.Itens[0].Dele == "1440x1080" && g.Itens[1].Dele.StartsWith("240 Hz"), "da lista: aplica a do pro, sem explicação");
             // 4K num monitor Full HD
-            g = res("3840x2160", nenhuma);
-            Confere(g.Motivo.Contains("maior que o seu monitor (1920x1080)") && !g.Marcado && g.Itens.Count == 0, "4K em monitor Full HD: não aplica");
-            Confere(res("1920x1200", nenhuma).Motivo != null && res("2560x1080", nenhuma).Motivo != null, "passa só na altura ou só na largura: não aplica");
-            Confere(res("3840x2160", (w, h) => h == 2160 ? new List<int> { 60 } : new List<int>()).Motivo == null, "maior, mas o driver oferece: aplica");
-            Confere(res("1920x1440", outras).Motivo.Contains("proporção é 1440x1080"), "maior que o monitor: sugere a mais perto com a mesma proporção");
-            Confere(res("2560x1440", outras).Motivo.Contains("A sua, 1920x1080, já tem"), "a da pessoa já tem a mesma proporção");
-            Confere(ConfigPro.Compara(p, cs, FullHd, (w, h) => new List<int>(), 0).First(x => x.Id == "sensibilidade").Motivo.Contains("DPI"), "sem o DPI não converte");
+            g = res("3840x2160", FullHd);
+            Confere(g.Nota.Contains("maior que o seu monitor (1920x1080)") && !g.Nota.Contains("crie") && !g.Itens.Any(i => i.Rotulo == "Resolução"), "4K em monitor Full HD: fica a da pessoa");
+            Confere(res("3840x2160", Tela(3840, 2160, 60)).Itens[0].Dele == "3840x2160", "4K em monitor 4K: aplica");
+            Confere(res("1280x960", Tela(1920, 1080, 60)).Motivo.Contains("crie a 1280x960") && res("3440x1440", FullHd).Motivo.Contains("maior que"), "nada com a mesma proporção: explica e não aplica");
+            Confere(res("1280x960", new InfoMonitor()).Motivo != null, "sem ler o monitor: não aplica");
+            Confere(ConfigPro.Compara(p, cs, FullHd, 0).First(x => x.Id == "sensibilidade").Motivo.Contains("DPI"), "sem o DPI não converte");
 
             // CS2 que nao abre desde antes de setembro: sem os campos novos
             File.WriteAllText(cs.ArquivoUsuario, "\"config\"\n{\n\t\"convars\"\n\t{\n\t\t\"cl_crosshairsize\"\t\t\"2\"\n\t\t\"cl_crosshairstyle\"\t\t\"4\"\n\t\t\"sensitivity\"\t\t\"1\"\n\t}\n}\n");
-            g = ConfigPro.Compara(p, cs, FullHd, (w, h) => new List<int>(), 0).First(x => x.Id == "mira");
+            g = ConfigPro.Compara(p, cs, FullHd, 0).First(x => x.Id == "mira");
             Confere(g.Motivo == ConfigPro.SemArquivo && g.Itens.Count == 0, "arquivo sem a mira nova: pede para abrir o jogo");
             var nada = new Cs2Info { ArquivoVideo = cs.ArquivoVideo };
-            Confere(ConfigPro.Compara(p, nada, FullHd, (w, h) => new List<int>(), 400).Where(x => x.Id != "video" && x.Id != "resolucao").All(x => x.Motivo == ConfigPro.SemArquivo), "sem os arquivos: cada grupo explica");
+            Confere(ConfigPro.Compara(p, nada, FullHd, 400).Where(x => x.Id != "video" && x.Id != "resolucao").All(x => x.Motivo == ConfigPro.SemArquivo), "sem os arquivos: cada grupo explica");
 
             // texto feito para escapar das aspas e criar outra linha no arquivo do jogo
             string mau = PaginaDoPro(MiraDoPro.Replace("<td>200</td>", "<td>200&quot;&#10;&quot;x&quot; &quot;1</td>"), VideoDoPro.Replace("<td>Low</td>", "<td>0&quot;&#13;&#10;&quot;x&quot; &quot;1</td>"))
                 .Replace("<td>60</td>", "<td>60&quot;&#10;&quot;x&quot; &quot;1</td>").Replace("<td>1.5</td>", "<td>1.5&quot;&#10;</td>").Replace("<td>1280x960</td>", "<td>1280x960&quot;&#10;&quot;x</td>");
             cs = Cs2DeTeste("pro4");
             p = ConfigPro.Le(mau);
-            var l = ConfigPro.Compara(p, cs, FullHd, (w, h) => new List<int> { 60 }, 400);
+            var l = ConfigPro.Compara(p, cs, FullHd, 400);
             Confere(p.Mira == null && p.NaoEntendi.Count == 4 && !l.Any(x => x.Id == "resolucao" || x.Id == "sensibilidade" && x.Itens.Any(i => i.Rotulo == "Sensibilidade")), "valor com aspas e quebra de linha: fica de fora");
             foreach (GrupoPro x in l) { x.Marcado = true; foreach (ItemPro i in x.Itens) i.Marcado = true; }
             Confere(ConfigPro.Aplica(l, null).Ok && !new[] { cs.ArquivoVideo, cs.ArquivoUsuario, cs.ArquivoMaquina }.Any(f => File.ReadAllText(f).Contains("\"x\"")), "e nada dele chega aos arquivos");
 
             // so um codigo de mira colado
             var so = new Pro { Mira = Mira.DoCodigo(CodigoExemplo) };
-            Confere(string.Join(",", ConfigPro.Compara(so, Cs2DeTeste("pro3"), FullHd, (w, h) => new List<int>(), 400).Select(x => x.Id)) == "mira", "código colado: só a mira");
+            Confere(string.Join(",", ConfigPro.Compara(so, Cs2DeTeste("pro3"), FullHd, 400).Select(x => x.Id)) == "mira", "código colado: só a mira");
         }
     }
 }
